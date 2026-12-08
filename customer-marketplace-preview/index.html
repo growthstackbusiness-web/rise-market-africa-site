@@ -1,0 +1,253 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <meta name="description" content="Discover event services, venues and accommodation in Liberia with Rise Market Africa.">
+  <meta name="theme-color" content="#12352a">
+  <title>Rise Market Africa | Discover. Connect. Book.</title>
+  <style>
+    :root{--green:#087443;--dark:#12352a;--gold:#f2b544;--cream:#f7f8f3;--white:#fff;--muted:#617168;--line:#e3e9e3}
+    *{box-sizing:border-box}html{scroll-behavior:smooth}body{margin:0;font-family:Arial,Helvetica,sans-serif;color:var(--dark);background:var(--cream);line-height:1.55}
+    a{color:inherit}button,input,select{font:inherit}.wrap{width:min(1160px,92%);margin:auto}
+    header{background:#fff;border-bottom:1px solid var(--line);position:sticky;top:0;z-index:10}
+    .topbar{min-height:70px;display:flex;align-items:center;justify-content:space-between;gap:20px}
+    .brand{font-size:20px;font-weight:800;color:var(--green);text-decoration:none;letter-spacing:-.4px}
+    nav{display:flex;gap:22px;align-items:center;flex-wrap:wrap}nav a{text-decoration:none;font-size:14px;font-weight:700}
+    nav a:hover,.text-link:hover{color:var(--green)}
+    .hero{padding:70px 0 58px;background:linear-gradient(120deg,#e5f2e9,#fff8e9)}
+    .hero-grid{display:grid;grid-template-columns:1.15fr .85fr;gap:42px;align-items:center}
+    .eyebrow{font-size:12px;letter-spacing:1.8px;text-transform:uppercase;color:var(--green);font-weight:800}
+    h1{font-size:clamp(36px,5vw,58px);line-height:1.08;letter-spacing:-1.8px;margin:14px 0}
+    .hero p{max-width:610px;color:#4d6257;font-size:17px;margin:0 0 25px}
+    .actions{display:flex;gap:12px;flex-wrap:wrap}.btn{display:inline-flex;align-items:center;justify-content:center;padding:12px 18px;border-radius:8px;background:var(--green);color:#fff;text-decoration:none;font-weight:700;border:1px solid var(--green);cursor:pointer}
+    .btn.alt{background:#fff;color:var(--green)}.btn:focus-visible,input:focus-visible,select:focus-visible{outline:3px solid #e0a72e;outline-offset:2px}
+    .hero-panel{background:#fff;border:1px solid #e7ece6;border-radius:18px;padding:25px;box-shadow:0 12px 35px #12352a12}
+    .hero-panel h2{font-size:19px;margin:0 0 7px}.hero-panel p{font-size:14px;margin:0;color:var(--muted)}
+    .quick-links{display:grid;grid-template-columns:1fr 1fr;gap:10px;margin-top:18px}
+    .quick-links a{padding:13px;background:var(--cream);border-radius:9px;text-decoration:none;font-size:14px;font-weight:700}
+    main section{padding:52px 0}.section-head{text-align:center;margin:0 auto 28px;max-width:680px}.section-head h2{font-size:30px;letter-spacing:-.6px;margin:0 0 7px}.section-head p{color:var(--muted);margin:0}
+    .categories{display:grid;grid-template-columns:repeat(4,1fr);gap:15px}
+    .category{background:#fff;border:1px solid var(--line);border-radius:13px;padding:18px;transition:border-color .15s,box-shadow .15s}
+    .category:hover,.category[open]{border-color:#9bb9a5;box-shadow:0 5px 18px #12352a0b}.category-summary{display:block;position:relative;cursor:pointer;list-style:none;padding-right:28px}.category-summary::-webkit-details-marker{display:none}.category-summary::marker{content:""}.category-summary:focus-visible{outline:3px solid #e0a72e;outline-offset:4px;border-radius:6px}.category-summary:after{content:"+";position:absolute;right:2px;top:3px;width:25px;height:25px;border-radius:50%;display:grid;place-items:center;background:#edf5ef;color:var(--green);font-size:20px;font-weight:700}.category[open] .category-summary:after{content:"−"}.category .emoji{font-size:29px}.category h3{margin:10px 0 5px;font-size:17px}.category p{font-size:13px;color:var(--muted);margin:0}.subcategory-list{list-style:none;padding:12px 0 0;margin:12px 0 0;border-top:1px solid var(--line);display:grid;gap:5px}.subcategory-list a{display:block;padding:5px 7px;border-radius:6px;color:#40594b;text-decoration:none;font-size:13px}.subcategory-list a:hover,.subcategory-list a:focus-visible{background:#edf5ef;color:var(--green);text-decoration:underline}
+    .discovery{background:#fff}.search-panel{max-width:980px;margin:0 auto 25px;padding:18px;background:var(--cream);border:1px solid var(--line);border-radius:14px}
+    .filters{display:grid;grid-template-columns:2fr 1fr 1fr 1fr auto;gap:10px;align-items:end}
+    .field label{display:block;font-size:12px;font-weight:800;margin:0 0 6px}.field input,.field select{width:100%;min-height:45px;padding:10px 12px;border:1px solid #cfd9d0;border-radius:8px;background:#fff;color:var(--dark)}
+    .results-top{max-width:980px;margin:0 auto 14px;display:flex;justify-content:space-between;align-items:center;gap:12px}.results-top h3{font-size:18px;margin:0}.results-count{font-size:13px;color:var(--muted)}
+    .listing-grid{max-width:980px;margin:auto;display:grid;grid-template-columns:repeat(3,1fr);gap:15px}
+    .listing{border:1px solid var(--line);border-radius:13px;overflow:hidden;background:#fff;display:flex;flex-direction:column}
+    .listing-art{height:130px;display:grid;place-items:center;background:linear-gradient(135deg,#e5f2e9,#fff1d4);font-size:42px}
+    .listing-body{padding:16px;display:flex;flex-direction:column;flex:1}.demo-tag{align-self:flex-start;background:#fff4d9;color:#75530b;border-radius:30px;padding:3px 8px;font-size:10px;font-weight:800;letter-spacing:.5px}
+    .listing h4{font-size:17px;margin:10px 0 4px}.listing .meta{font-size:12px;color:var(--muted);margin:0 0 10px}.listing .desc{font-size:13px;color:#52645a;margin:0 0 15px}
+    .listing button{margin-top:auto;align-self:flex-start;background:#fff;border:1px solid var(--green);color:var(--green);padding:8px 12px;border-radius:7px;font-weight:700;cursor:pointer}
+    .empty{max-width:980px;margin:auto;text-align:center;padding:35px 20px;border:1px dashed #c9d5ca;border-radius:12px;color:var(--muted)}
+    .how{background:var(--cream)}.steps{display:grid;grid-template-columns:repeat(3,1fr);gap:15px}.step{background:#fff;border:1px solid var(--line);border-radius:12px;padding:22px}.step strong{display:block;color:var(--green);font-size:13px;margin-bottom:7px}.step h3{margin:0 0 6px}.step p{margin:0;color:var(--muted);font-size:14px}
+    .provider-box{max-width:850px;margin:auto;padding:26px;border-left:4px solid var(--gold);background:#fff8e9;border-radius:8px}.provider-box h2{margin:0 0 7px}.provider-box p{margin:0;color:#58665c}
+    footer{padding:27px 0;text-align:center;color:var(--muted);font-size:13px;border-top:1px solid var(--line)}footer p{margin:4px 0}
+    dialog{border:0;border-radius:14px;padding:0;max-width:520px;width:calc(100% - 30px);box-shadow:0 20px 60px #0004}dialog::backdrop{background:#10271dcc}.dialog-inner{padding:25px}.dialog-inner h2{margin:8px 0}.dialog-inner p{color:var(--muted)}.dialog-inner .btn{margin-top:8px}
+    @media(max-width:850px){.hero-grid{grid-template-columns:1fr}.hero-panel{max-width:520px}.categories{grid-template-columns:repeat(2,1fr)}.listing-grid{grid-template-columns:repeat(2,1fr)}.filters{grid-template-columns:1fr 1fr}.filters .field:first-child{grid-column:1/-1}}
+    @media(max-width:560px){.topbar{padding:13px 0;align-items:flex-start;flex-direction:column;gap:9px}nav{gap:13px}nav a{font-size:12px}.hero{padding:48px 0}.hero-panel{padding:19px}main section{padding:39px 0}.categories,.listing-grid,.steps{grid-template-columns:1fr}.filters{grid-template-columns:1fr}.filters .field:first-child{grid-column:auto}.results-top{align-items:flex-start;flex-direction:column}.quick-links{grid-template-columns:1fr 1fr}}
+  </style>
+</head>
+<body>
+  <header>
+    <div class="wrap topbar">
+      <a class="brand" href="#" aria-label="Rise Market Africa home">Rise Market Africa</a>
+      <nav aria-label="Main navigation">
+        <a href="#categories">Categories</a><a href="#discover">Find services</a><a href="#providers">For providers</a>
+      </nav>
+    </div>
+  </header>
+  <main>
+    <section class="hero">
+      <div class="wrap hero-grid">
+        <div>
+          <div class="eyebrow">Rise Market Africa | Liberia</div>
+          <h1>Find the right people and places for your plans.</h1>
+          <p>Explore event professionals, venues and accommodation in Liberia. Compare listing information and connect directly with providers.</p>
+          <div class="actions"><a class="btn" href="#discover">Explore the marketplace</a><a class="btn alt" href="#providers">List your service</a></div>
+        </div>
+        <aside class="hero-panel">
+          <h2>What are you looking for?</h2>
+          <p>Choose a starting point. You can narrow your search by category and location.</p>
+          <div class="quick-links">
+            <a href="#discover" data-quick-category="Entertainment">🎤 Entertainment</a>
+            <a href="#discover" data-quick-category="Venues & Halls">🏛️ Venues & Halls</a>
+            <a href="#discover" data-quick-category="Accommodation">🛏️ Accommodation</a>
+            <a href="#discover" data-quick-category="Event Services">🎉 Event Services</a>
+          </div>
+        </aside>
+      </div>
+    </section>
+
+    <section id="categories">
+      <div class="wrap">
+        <div class="section-head"><h2>Explore categories</h2><p>Start with the type of service or place you need.</p></div>
+        <div class="categories">
+          <details class="category"><summary class="category-summary"><div class="emoji" aria-hidden="true">🎤</div><h3>Entertainment</h3><p>Find performers and entertainment professionals.</p></summary><ul class="subcategory-list">
+            <li><a href="#discover" data-quick-category="Entertainment" data-quick-subcategory="DJs">DJs</a></li>
+            <li><a href="#discover" data-quick-category="Entertainment" data-quick-subcategory="Musicians & Singers">Musicians & Singers</a></li>
+            <li><a href="#discover" data-quick-category="Entertainment" data-quick-subcategory="Comedians">Comedians</a></li>
+            <li><a href="#discover" data-quick-category="Entertainment" data-quick-subcategory="MCs & Hosts">MCs & Hosts</a></li>
+            <li><a href="#discover" data-quick-category="Entertainment" data-quick-subcategory="Dancers & Performers">Dancers & Performers</a></li>
+            <li><a href="#discover" data-quick-category="Entertainment" data-quick-subcategory="Actors & Other Entertainers">Actors & Other Entertainers</a></li>
+          </ul></details>
+          <details class="category"><summary class="category-summary"><div class="emoji" aria-hidden="true">🏛️</div><h3>Venues & Halls</h3><p>Explore spaces for events and gatherings.</p></summary><ul class="subcategory-list">
+            <li><a href="#discover" data-quick-category="Venues & Halls" data-quick-subcategory="Wedding & Reception Halls">Wedding & Reception Halls</a></li>
+            <li><a href="#discover" data-quick-category="Venues & Halls" data-quick-subcategory="Conference & Meeting Venues">Conference & Meeting Venues</a></li>
+            <li><a href="#discover" data-quick-category="Venues & Halls" data-quick-subcategory="Outdoor & Garden Venues">Outdoor & Garden Venues</a></li>
+            <li><a href="#discover" data-quick-category="Venues & Halls" data-quick-subcategory="Community Halls">Community Halls</a></li>
+            <li><a href="#discover" data-quick-category="Venues & Halls" data-quick-subcategory="Hotel & Event Spaces">Hotel & Event Spaces</a></li>
+            <li><a href="#discover" data-quick-category="Venues & Halls" data-quick-subcategory="Small & Private Event Spaces">Small & Private Event Spaces</a></li>
+          </ul></details>
+          <details class="category"><summary class="category-summary"><div class="emoji" aria-hidden="true">🛏️</div><h3>Accommodation</h3><p>Find places to stay across Liberia.</p></summary><ul class="subcategory-list">
+            <li><a href="#discover" data-quick-category="Accommodation" data-quick-subcategory="Hotels">Hotels</a></li>
+            <li><a href="#discover" data-quick-category="Accommodation" data-quick-subcategory="Guesthouses">Guesthouses</a></li>
+            <li><a href="#discover" data-quick-category="Accommodation" data-quick-subcategory="Apartments & Flats">Apartments & Flats</a></li>
+            <li><a href="#discover" data-quick-category="Accommodation" data-quick-subcategory="Short-Term Stays">Short-Term Stays</a></li>
+            <li><a href="#discover" data-quick-category="Accommodation" data-quick-subcategory="Serviced Accommodation">Serviced Accommodation</a></li>
+            <li><a href="#discover" data-quick-category="Accommodation" data-quick-subcategory="Budget Accommodation">Budget Accommodation</a></li>
+          </ul></details>
+          <details class="category"><summary class="category-summary"><div class="emoji" aria-hidden="true">🎉</div><h3>Event Services</h3><p>Find professionals and event support services.</p></summary><ul class="subcategory-list">
+            <li><a href="#discover" data-quick-category="Event Services" data-quick-subcategory="Catering & Food Services">Catering & Food Services</a></li>
+            <li><a href="#discover" data-quick-category="Event Services" data-quick-subcategory="Event Decoration">Event Decoration</a></li>
+            <li><a href="#discover" data-quick-category="Event Services" data-quick-subcategory="Photography">Photography</a></li>
+            <li><a href="#discover" data-quick-category="Event Services" data-quick-subcategory="Videography">Videography</a></li>
+            <li><a href="#discover" data-quick-category="Event Services" data-quick-subcategory="Event Planning & Coordination">Event Planning & Coordination</a></li>
+            <li><a href="#discover" data-quick-category="Event Services" data-quick-subcategory="Sound & Lighting">Sound & Lighting</a></li>
+            <li><a href="#discover" data-quick-category="Event Services" data-quick-subcategory="Equipment Rental">Equipment Rental</a></li>
+            <li><a href="#discover" data-quick-category="Event Services" data-quick-subcategory="Transport & Logistics">Transport & Logistics</a></li>
+            <li><a href="#discover" data-quick-category="Event Services" data-quick-subcategory="Makeup & Styling">Makeup & Styling</a></li>
+            <li><a href="#discover" data-quick-category="Event Services" data-quick-subcategory="Printing & Invitations">Printing & Invitations</a></li>
+          </ul></details>
+        </div>
+      </div>
+    </section>
+
+    <section class="discovery" id="discover">
+      <div class="wrap">
+        <div class="section-head"><h2>Find a provider or place</h2><p>Search and filter the demonstration catalogue below. Demonstration records are not real businesses or available offers.</p></div>
+        <div class="search-panel">
+          <div class="filters">
+            <div class="field"><label for="search">Search by name or keyword</label><input id="search" type="search" placeholder="Try DJ, wedding, guesthouse..."></div>
+            <div class="field"><label for="category">Category</label><select id="category"><option value="">All categories</option><option>Entertainment</option><option>Venues & Halls</option><option>Accommodation</option><option>Event Services</option></select></div>
+            <div class="field"><label for="subcategory">Subcategory</label><select id="subcategory"><option value="">All subcategories</option></select></div>
+            <div class="field"><label for="location">Location</label><select id="location"><option value="">All locations</option><option>Monrovia</option><option>Paynesville</option><option>Buchanan</option><option>Gbarnga</option></select></div>
+            <button class="btn" id="clear" type="button">Clear filters</button>
+          </div>
+        </div>
+        <div class="results-top"><h3>Marketplace examples</h3><span class="results-count" id="count" aria-live="polite"></span></div>
+        <div class="listing-grid" id="listings"></div>
+        <div class="empty" id="empty" hidden>No demonstration listings match these filters. Try another category, location or search term.</div>
+      </div>
+    </section>
+
+    <section class="how">
+      <div class="wrap">
+        <div class="section-head"><h2>How the marketplace is intended to work</h2><p>A clear discovery-and-inquiry process. A request is not a confirmed booking until the provider confirms it directly.</p></div>
+        <div class="steps">
+          <article class="step"><strong>STEP 1</strong><h3>Discover</h3><p>Search by category, location and relevant keywords.</p></article>
+          <article class="step"><strong>STEP 2</strong><h3>Review</h3><p>Read provider details, service information and verification labels when available.</p></article>
+          <article class="step"><strong>STEP 3</strong><h3>Enquire</h3><p>Contact the provider directly to ask questions and discuss arrangements.</p></article>
+        </div>
+      </div>
+    </section>
+
+    <section id="providers">
+      <div class="wrap">
+        <div class="provider-box">
+          <h2>Are you a service provider in Liberia?</h2>
+          <p>Provider registration and account creation are not connected yet. This section will be linked to the provider onboarding process after it is built and tested. Do not submit identity documents or sensitive information through this demonstration page.</p>
+        </div>
+      </div>
+    </section>
+  </main>
+  <footer><div class="wrap"><p><strong>Rise Market Africa</strong></p><p>Starting in Liberia.</p><p>© <span id="year"></span> Rise Market Africa.</p><p>Development preview: catalogue records are illustrative only. Search works locally; provider accounts, live listings and inquiries are not connected yet.</p></div></footer>
+
+  <dialog id="details" aria-labelledby="detail-title"><div class="dialog-inner"><span class="demo-tag">DEMONSTRATION ONLY</span><h2 id="detail-title"></h2><p id="detail-meta"></p><p id="detail-desc"></p><p>Provider contact and booking inquiries are not connected in this preview.</p><button class="btn" id="close-details" type="button">Close</button></div></dialog>
+
+  <script>
+    // Illustrative records only. Replace with approved, verified database listings when the listing service is implemented.
+    const examples = [
+      {id:1,name:"Sample Event DJ",category:"Entertainment",subcategory:"DJs",location:"Monrovia",icon:"🎧",keywords:"music wedding party sound",description:"Illustrative DJ profile showing how an entertainment listing could appear. This is not a real provider."},
+      {id:2,name:"Sample Live Music Group",category:"Entertainment",subcategory:"Musicians & Singers",location:"Paynesville",icon:"🎸",keywords:"band singer live music",description:"Illustrative live-music profile. Services, availability and pricing have not been verified."},
+      {id:3,name:"Sample Community Event Hall",category:"Venues & Halls",subcategory:"Community Halls",location:"Monrovia",icon:"🏛️",keywords:"wedding conference capacity hall",description:"Illustrative venue listing. Capacity, facilities, price and availability are not real or confirmed."},
+      {id:4,name:"Sample Garden Venue",category:"Venues & Halls",subcategory:"Outdoor & Garden Venues",location:"Buchanan",icon:"🌿",keywords:"outdoor garden celebration",description:"Illustrative outdoor venue profile. This does not represent an actual bookable location."},
+      {id:5,name:"Sample Guesthouse",category:"Accommodation",subcategory:"Guesthouses",location:"Gbarnga",icon:"🛏️",keywords:"room stay lodging guesthouse",description:"Illustrative accommodation listing. Room details, safety, rates and availability are not verified."},
+      {id:6,name:"Sample City Stay",category:"Accommodation",subcategory:"Hotels",location:"Monrovia",icon:"🏨",keywords:"hotel room lodging",description:"Illustrative hotel-style profile. It is not a real accommodation provider."},
+      {id:7,name:"Sample Event Planner",category:"Event Services",subcategory:"Event Planning & Coordination",location:"Paynesville",icon:"🗓️",keywords:"wedding planning coordination",description:"Illustrative event-planning profile. No real service has been offered or confirmed."},
+      {id:8,name:"Sample Decoration Service",category:"Event Services",subcategory:"Event Decoration",location:"Monrovia",icon:"🎈",keywords:"decor flowers wedding party",description:"Illustrative event-decoration profile. Photos, prices and service claims are not verified."}
+    ];
+    const $ = id => document.getElementById(id);
+    const search = $("search"), category = $("category"), subcategory = $("subcategory"), locationFilter = $("location");
+    const grid = $("listings"), empty = $("empty"), count = $("count"), dialog = $("details");
+    const taxonomy = {
+      "Entertainment":["DJs","Musicians & Singers","Comedians","MCs & Hosts","Dancers & Performers","Actors & Other Entertainers"],
+      "Venues & Halls":["Wedding & Reception Halls","Conference & Meeting Venues","Outdoor & Garden Venues","Community Halls","Hotel & Event Spaces","Small & Private Event Spaces"],
+      "Accommodation":["Hotels","Guesthouses","Apartments & Flats","Short-Term Stays","Serviced Accommodation","Budget Accommodation"],
+      "Event Services":["Catering & Food Services","Event Decoration","Photography","Videography","Event Planning & Coordination","Sound & Lighting","Equipment Rental","Transport & Logistics","Makeup & Styling","Printing & Invitations"]
+    };
+    function populateSubcategories(){
+      const previous = subcategory.value;
+      const selectedCategory = category.value;
+      subcategory.replaceChildren(new Option("All subcategories",""));
+      Object.entries(taxonomy).forEach(([group,items])=>{
+        if(selectedCategory && selectedCategory!==group) return;
+        items.forEach(item=>{
+          const option = new Option(selectedCategory ? item : group+" — "+item,item);
+          subcategory.add(option);
+        });
+      });
+      subcategory.value = [...subcategory.options].some(option=>option.value===previous) ? previous : "";
+    }
+    function render(){
+      const term = search.value.trim().toLowerCase();
+      const chosenCategory = category.value;
+      const chosenSubcategory = subcategory.value;
+      const chosenLocation = locationFilter.value;
+      const matches = examples.filter(item => {
+        const text = [item.name,item.category,item.subcategory,item.location,item.keywords,item.description].join(" ").toLowerCase();
+        return (!term || text.includes(term)) && (!chosenCategory || item.category === chosenCategory) && (!chosenSubcategory || item.subcategory === chosenSubcategory) && (!chosenLocation || item.location === chosenLocation);
+      });
+      grid.innerHTML = "";
+      matches.forEach(item => {
+        const card = document.createElement("article");
+        card.className = "listing";
+        const art = document.createElement("div"); art.className = "listing-art"; art.setAttribute("aria-hidden","true"); art.textContent = item.icon;
+        const body = document.createElement("div"); body.className = "listing-body";
+        const tag = document.createElement("span"); tag.className = "demo-tag"; tag.textContent = "DEMO LISTING";
+        const title = document.createElement("h4"); title.textContent = item.name;
+        const meta = document.createElement("p"); meta.className = "meta"; meta.textContent = item.category + " · " + item.subcategory + " · " + item.location;
+        const desc = document.createElement("p"); desc.className = "desc"; desc.textContent = item.description;
+        const button = document.createElement("button"); button.type = "button"; button.textContent = "View example details";
+        button.addEventListener("click", () => showDetails(item));
+        body.append(tag,title,meta,desc,button); card.append(art,body); grid.append(card);
+      });
+      count.textContent = matches.length + " illustrative " + (matches.length === 1 ? "result" : "results");
+      empty.hidden = matches.length !== 0;
+    }
+    function showDetails(item){
+      $("detail-title").textContent = item.name;
+      $("detail-meta").textContent = item.category + " · " + item.subcategory + " · " + item.location + " · Demonstration record";
+      $("detail-desc").textContent = item.description;
+      dialog.showModal();
+    }
+    populateSubcategories();
+    search.addEventListener("input",render);
+    category.addEventListener("change",()=>{populateSubcategories();render();});
+    subcategory.addEventListener("change",render);
+    locationFilter.addEventListener("change",render);
+    $("clear").addEventListener("click",()=>{search.value="";category.value="";subcategory.value="";locationFilter.value="";populateSubcategories();render();});
+    document.querySelectorAll("[data-quick-category]").forEach(link => link.addEventListener("click",()=>{
+      category.value=link.dataset.quickCategory;
+      populateSubcategories();
+      if(link.dataset.quickSubcategory) subcategory.value=link.dataset.quickSubcategory;
+      render();
+    }));
+    $("close-details").addEventListener("click",()=>dialog.close());
+    dialog.addEventListener("click",event=>{if(event.target===dialog)dialog.close();});
+    $("year").textContent = new Date().getFullYear();
+    render();
+  </script>
+</body>
+</html>
