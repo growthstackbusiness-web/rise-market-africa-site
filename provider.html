@@ -35,6 +35,8 @@
     .row { display:flex; gap:10px; flex-wrap:wrap; align-items:center; }
     .row button { flex:1; }
     .account { border:1px solid var(--line); border-radius:10px; padding:14px; margin:10px 0; }
+    select,textarea { width:100%; border:1px solid #b9c9bf; border-radius:8px; padding:12px; font:inherit; background:white; color:#203027; }
+    .listing-actions { display:flex; gap:8px; margin-top:10px; flex-wrap:wrap; }
     .status { display:inline-block; border-radius:30px; background:#edf3ef; padding:3px 10px; font-size:12px; font-weight:700; text-transform:capitalize; }
     footer { text-align:center; color:var(--muted); font-size:13px; padding:0 15px 28px; }
   </style>
@@ -92,6 +94,23 @@
           <label>Public display name (optional)<input id="accountDisplayName" maxlength="120"></label>
           <button type="submit">Create provider account</button>
         </form>
+        <section id="listingWorkspace" class="hidden">
+          <h2>Manage marketplace listings</h2>
+          <p class="muted">Create a draft under an eligible provider account. Submitting sends it to RMA for review; it does not publish it.</p>
+          <label>Provider account<select id="listingAccount" required></select></label>
+          <form id="listingForm">
+            <label>Marketplace category and subcategory<select id="listingSubcategory" required></select></label>
+            <label>Listing title<input id="listingTitle" minlength="5" maxlength="100" required></label>
+            <label>Short description<input id="listingShort" minlength="15" maxlength="220" required></label>
+            <label>Full description<textarea id="listingDescription" minlength="40" maxlength="5000" rows="5" required></textarea></label>
+            <label>Location<input id="listingLocation" minlength="2" maxlength="120" placeholder="Town, city or county" required></label>
+            <label>Service area (optional)<input id="listingServiceArea" maxlength="240"></label>
+            <label>Price information (optional)<input id="listingPrice" maxlength="240" placeholder="Provider-entered price information"></label>
+            <button type="submit">Save listing draft</button>
+          </form>
+          <h2>Your listings</h2>
+          <div id="providerListings"></div>
+        </section>
         <div id="accountsList"></div>
         <div class="row"><button id="signOut" class="secondary" type="button">Sign out</button></div>
       </section>
@@ -259,6 +278,141 @@
         await loadAccounts();
       }
 
+      let eligibleAccounts = [];
+      let categoryRows = [];
+
+      async function populateListingWorkspace() {
+        const workspace = $("listingWorkspace");
+        const accountSelect = $("listingAccount");
+        const categorySelect = $("listingSubcategory");
+        const { data: memberships, error: membershipError } = await client
+          .from("provider_account_memberships")
+          .select("provider_account_id,role,membership_status")
+          .eq("membership_status", "active")
+          .in("role", ["primary_provider_owner", "account_administrator"]);
+        if (membershipError) {
+          workspace.classList.add("hidden");
+          return showMessage("Could not check listing permissions: " + membershipError.message, "error");
+        }
+        const ids = [...new Set((memberships || []).map(row => row.provider_account_id))];
+        if (!ids.length) {
+          workspace.classList.add("hidden");
+          return;
+        }
+        const [{ data: accounts, error: accountsError }, { data: categories, error: categoriesError }] = await Promise.all([
+          client.from("provider_accounts").select("id,business_name,display_name,account_status").in("id", ids).order("created_at", {ascending:false}),
+          client.from("marketplace_categories").select("id,parent_id,name,display_order,is_active").eq("is_active", true).order("display_order", {ascending:true})
+        ]);
+        if (accountsError || categoriesError) {
+          workspace.classList.add("hidden");
+          return showMessage("Could not load listing setup: " + (accountsError || categoriesError).message, "error");
+        }
+        eligibleAccounts = (accounts || []).filter(a => ["draft","pending_review","active"].includes(a.account_status));
+        categoryRows = categories || [];
+        if (!eligibleAccounts.length) {
+          workspace.classList.add("hidden");
+          return;
+        }
+        accountSelect.replaceChildren();
+        eligibleAccounts.forEach(account => {
+          const option = document.createElement("option");
+          option.value = account.id;
+          option.textContent = account.display_name || account.business_name;
+          accountSelect.append(option);
+        });
+        categorySelect.replaceChildren();
+        const parents = categoryRows.filter(row => row.parent_id === null);
+        parents.forEach(parent => {
+          const children = categoryRows.filter(row => row.parent_id === parent.id);
+          if (!children.length) return;
+          const group = document.createElement("optgroup");
+          group.label = parent.name;
+          children.forEach(child => {
+            const option = document.createElement("option");
+            option.value = child.id;
+            option.textContent = child.name;
+            group.append(option);
+          });
+          categorySelect.append(group);
+        });
+        workspace.classList.remove("hidden");
+        await loadProviderListings();
+      }
+
+      async function loadProviderListings() {
+        const accountId = $("listingAccount").value;
+        const target = $("providerListings");
+        if (!accountId) { target.textContent = "Select a provider account."; return; }
+        target.textContent = "Loading listings...";
+        const { data, error } = await client
+          .from("provider_listings")
+          .select("id,title,short_description,location_label,listing_status,created_at,updated_at")
+          .eq("provider_account_id", accountId)
+          .order("updated_at", {ascending:false});
+        if (error) { target.textContent = "Could not load listings: " + error.message; return; }
+        target.replaceChildren();
+        if (!data || !data.length) { target.textContent = "No listings yet. Create your first draft above."; return; }
+        data.forEach(listing => {
+          const card = document.createElement("div");
+          card.className = "account";
+          const heading = document.createElement("strong");
+          heading.textContent = listing.title;
+          const details = document.createElement("p");
+          details.className = "muted";
+          details.textContent = listing.short_description + " · " + listing.location_label;
+          const status = document.createElement("span");
+          status.className = "status";
+          status.textContent = listing.listing_status.replaceAll("_", " ");
+          card.append(heading, details, status);
+          if (["draft","unpublished"].includes(listing.listing_status)) {
+            const actions = document.createElement("div");
+            actions.className = "listing-actions";
+            const submit = document.createElement("button");
+            submit.type = "button";
+            submit.textContent = "Submit for RMA review";
+            submit.addEventListener("click", async () => {
+              submit.disabled = true;
+              const { error: submitError } = await client.rpc("submit_provider_listing_for_review", {p_listing_id: listing.id});
+              if (submitError) {
+                submit.disabled = false;
+                showMessage(submitError.message, "error");
+                return;
+              }
+              showMessage("Listing submitted for RMA review. It is not public until RMA approves publication.", "success");
+              await loadProviderListings();
+            });
+            actions.append(submit);
+            card.append(actions);
+          }
+          target.append(card);
+        });
+      }
+
+      $("listingAccount").addEventListener("change", loadProviderListings);
+
+      $("listingForm").addEventListener("submit", async function(event) {
+        event.preventDefault();
+        clearMessage();
+        const accountId = $("listingAccount").value;
+        const subcategoryId = $("listingSubcategory").value;
+        if (!accountId || !subcategoryId) return showMessage("Choose a provider account and approved subcategory.", "error");
+        const { error } = await client.rpc("create_provider_listing", {
+          p_provider_account_id: accountId,
+          p_subcategory_id: subcategoryId,
+          p_title: $("listingTitle").value.trim(),
+          p_short_description: $("listingShort").value.trim(),
+          p_description: $("listingDescription").value.trim(),
+          p_location_label: $("listingLocation").value.trim(),
+          p_service_area: $("listingServiceArea").value.trim() || null,
+          p_price_description: $("listingPrice").value.trim() || null,
+          p_request_id: crypto.randomUUID()
+        });
+        if (error) return showMessage(error.message, "error");
+        $("listingForm").reset();
+        showMessage("Draft saved. Review the details below before submitting it to RMA.", "success");
+        await loadProviderListings();
+      });
+
       async function loadAccounts() {
         const list = $("accountsList");
         list.textContent = "Loading accounts...";
@@ -299,6 +453,7 @@
           card.append(name, details, status);
           list.append(card);
         });
+        await populateListingWorkspace();
       }
 
       $("accountForm").addEventListener("submit", async function (event) {
