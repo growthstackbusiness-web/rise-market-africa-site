@@ -127,7 +127,7 @@
         $("accountArea").classList.toggle("hidden", name !== "account");
       }
       function normalizePhone(value) {
-        return value.replace(/[\\s().-]/g, "");
+        return value.replace(/[\s().-]/g, "");
       }
       function requestId() {
         let id = sessionStorage.getItem("rma_provider_account_request_id");
@@ -204,7 +204,7 @@
 
       async function beginPhoneVerification(phone) {
         currentPhone = normalizePhone(phone);
-        if (!/^\\+[1-9][0-9]{7,14}$/.test(currentPhone)) {
+        if (!/^\+[1-9][0-9]{7,14}$/.test(currentPhone)) {
           showSection("phone");
           return showMessage("Enter a valid international phone number, including the country code (for Liberia, +231).", "error");
         }
