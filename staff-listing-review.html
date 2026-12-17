@@ -1,0 +1,158 @@
+<!doctype html>
+<html lang="en">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <meta name="description" content="Restricted RMA staff listing review console">
+  <title>RMA Listing Review | Staff</title>
+  <script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2.120.1"></script>
+  <style>
+    :root{color-scheme:light;--green:#123c2b;--accent:#176b45;--line:#dce7df;--muted:#64736a}
+    *{box-sizing:border-box}body{margin:0;background:#f4f7f5;color:#203027;font:16px/1.5 Arial,sans-serif}
+    header{background:var(--green);color:white;padding:18px max(4%,calc((100% - 1080px)/2))}
+    main{width:min(94%,1080px);margin:28px auto 60px}
+    .panel,.listing{background:white;border:1px solid var(--line);border-radius:14px;padding:clamp(16px,3vw,24px);margin:14px 0}
+    h1,h2{color:var(--green);line-height:1.2}h1{margin:0;font-size:clamp(25px,5vw,34px)}h2{font-size:21px}
+    p{margin:8px 0 14px}.muted{color:var(--muted)}label{display:grid;gap:5px;font-weight:700;font-size:14px;margin:12px 0}
+    input,textarea{width:100%;border:1px solid #b9c9bf;border-radius:8px;padding:12px;font:inherit}
+    button{border:0;border-radius:8px;background:var(--accent);color:white;padding:11px 16px;font-weight:700;cursor:pointer}
+    button.secondary{background:#e9f0eb;color:var(--green)}button.danger{background:#8b392c}button:disabled{opacity:.5;cursor:not-allowed}
+    .notice{border-radius:9px;padding:12px 14px;margin:14px 0;background:#fff5dc;color:#654b13}
+    .success{background:#eaf5ed;color:#1d5b35}.error{background:#fff0ef;color:#8a2922}
+    .hidden{display:none!important}.row{display:flex;gap:9px;flex-wrap:wrap;align-items:center}
+    .row button{flex:1}.meta{font-size:13px;color:var(--muted)}.pill{display:inline-block;border-radius:30px;background:#edf3ef;padding:3px 10px;font-size:12px;font-weight:700}
+    .detail{white-space:pre-wrap;overflow-wrap:anywhere}.actions{display:grid;grid-template-columns:1fr 1fr;gap:10px;margin-top:12px}
+    footer{text-align:center;color:var(--muted);font-size:13px;padding:0 16px 28px}
+    @media(max-width:560px){.actions{grid-template-columns:1fr}}
+  </style>
+</head>
+<body>
+<header><strong>Rise Market Africa · Restricted staff area</strong></header>
+<main>
+  <section class="panel">
+    <h1>Provider listing review</h1>
+    <p class="muted">For authorised Verification Administrators only. Review decisions can publish a listing or return it to the provider for changes.</p>
+    <div id="message" class="notice hidden" role="status" aria-live="polite"></div>
+    <section id="signInArea">
+      <h2>Staff sign in</h2>
+      <form id="signInForm">
+        <label>Administrator email<input id="email" type="email" autocomplete="username" required></label>
+        <label>Password<input id="password" type="password" autocomplete="current-password" required></label>
+        <button type="submit">Sign in</button>
+      </form>
+    </section>
+    <section id="mfaArea" class="hidden">
+      <h2>Complete multi-factor authentication</h2>
+      <p class="muted">Enter the current code from your already-enrolled authenticator app. SMS codes are not accepted for this administrator review step.</p>
+      <form id="mfaForm">
+        <label>Authenticator code<input id="mfaCode" inputmode="numeric" autocomplete="one-time-code" pattern="[0-9]{6}" maxlength="6" required></label>
+        <button type="submit">Verify and continue</button>
+      </form>
+    </section>
+    <section id="queueArea" class="hidden">
+      <div class="row"><div><h2>Listings awaiting review</h2><p id="staffIdentity" class="meta"></p></div><button id="refreshQueue" class="secondary" type="button">Refresh queue</button><button id="signOut" class="secondary" type="button">Sign out</button></div>
+      <div id="queue"></div>
+    </section>
+  </section>
+</main>
+<footer>Restricted RMA staff interface. Do not share this page or administrator credentials.</footer>
+<script>
+(function(){
+  "use strict";
+  const SUPABASE_URL="https://luevqvktqrofduavokvh.supabase.co";
+  const SUPABASE_PUBLISHABLE_KEY="sb_publishable_L5WFuJsIeoYtkeyFiODfHg_1fRB-St6";
+  const client=window.supabase.createClient(SUPABASE_URL,SUPABASE_PUBLISHABLE_KEY);
+  const $=id=>document.getElementById(id);
+  let activeFactorId=null, activeChallengeId=null, staffEmail="";
+  function message(text,kind){$("message").textContent=text;$("message").className="notice "+(kind||"");}
+  function clearMessage(){$("message").textContent="";$("message").className="notice hidden";}
+  function show(area){$("signInArea").classList.toggle("hidden",area!=="signin");$("mfaArea").classList.toggle("hidden",area!=="mfa");$("queueArea").classList.toggle("hidden",area!=="queue");}
+  async function assureAAL2(){
+    const {data,error}=await client.auth.mfa.getAuthenticatorAssuranceLevel();
+    if(error){message(error.message,"error");return false;}
+    if(data.currentLevel==="aal2")return true;
+    if(data.nextLevel!=="aal2"){message("This account is not configured for the required MFA level. Ask the Platform Founder to arrange administrator MFA; do not bypass this control.","error");return false;}
+    const {data:factors,error:factorError}=await client.auth.mfa.listFactors();
+    if(factorError){message(factorError.message,"error");return false;}
+    const verified=(factors.totp||[]).find(f=>f.status==="verified");
+    if(!verified){message("No verified authenticator factor is enrolled. Administrator MFA setup is required before reviewing listings.","error");return false;}
+    activeFactorId=verified.id;
+    const {data:challenge,error:challengeError}=await client.auth.mfa.challenge({factorId:activeFactorId});
+    if(challengeError){message(challengeError.message,"error");return false;}
+    activeChallengeId=challenge.id;
+    show("mfa");
+    message("Enter the authenticator code to elevate this session to AAL2.","");
+    return false;
+  }
+  async function loadQueue(){
+    const elevated=await assureAAL2();
+    if(!elevated){if(!$("mfaArea").classList.contains("hidden"))return;show("signin");return;}
+    const {data:userData,error:userError}=await client.auth.getUser();
+    if(userError||!userData.user){show("signin");return message("Please sign in again.","error");}
+    staffEmail=userData.user.email||"Authorised administrator";
+    $("staffIdentity").textContent="Signed in as "+staffEmail+" · AAL2 verified";
+    show("queue");
+    $("queue").textContent="Loading submissions...";
+    const {data,error}=await client.rpc("get_provider_listing_review_queue");
+    if(error){$("queue").textContent="The review queue could not be loaded.";return message(error.message,"error");}
+    $("queue").replaceChildren();
+    if(!data||!data.length){$("queue").textContent="There are no listings awaiting review.";return;}
+    data.forEach(item=>{
+      const card=document.createElement("article");card.className="listing";
+      const heading=document.createElement("h2");heading.textContent=item.title;
+      const provider=document.createElement("p");provider.innerHTML="";
+      const providerStrong=document.createElement("strong");providerStrong.textContent=item.provider_name||"Provider";
+      provider.append(providerStrong,document.createTextNode(" · "+(item.subcategory_name||"Category")));
+      const location=document.createElement("p");location.className="meta";location.textContent="Location: "+(item.location_label||"Not supplied")+" · Submitted: "+(item.submitted_at?new Date(item.submitted_at).toLocaleString():"Date unavailable");
+      const short=document.createElement("p");short.textContent=item.short_description||"";
+      const desc=document.createElement("p");desc.className="detail";desc.textContent=item.description||"";
+      const extras=document.createElement("p");extras.className="meta";extras.textContent="Service area: "+(item.service_area||"Not specified")+" · Price information: "+(item.price_description||"Not specified");
+      const reasonLabel=document.createElement("label");reasonLabel.textContent="Review notes / reason (required for either decision)";
+      const reason=document.createElement("textarea");reason.rows=3;reason.minLength=10;reason.maxLength=1000;reason.placeholder="Record what was checked and why this decision is appropriate.";reasonLabel.append(reason);
+      const actions=document.createElement("div");actions.className="actions";
+      const approve=document.createElement("button");approve.type="button";approve.textContent="Approve and publish";
+      const changes=document.createElement("button");changes.type="button";changes.className="danger";changes.textContent="Return for changes";
+      async function decide(decision,button){
+        const note=reason.value.trim();
+        if(note.length<10){message("Please enter review notes of at least 10 characters.","error");reason.focus();return;}
+        if(!window.confirm(decision==="approved"?"Approve and publish this listing? It will become visible in public marketplace results.":"Return this listing to the provider as a draft for changes?"))return;
+        approve.disabled=true;changes.disabled=true;
+        const {error:reviewError}=await client.rpc("review_provider_listing",{
+          p_review_request_id:crypto.randomUUID(),
+          p_listing_id:item.listing_id,
+          p_decision:decision,
+          p_reason:note
+        });
+        if(reviewError){approve.disabled=false;changes.disabled=false;message(reviewError.message,"error");return;}
+        message(decision==="approved"?"Listing approved and published.":"Listing returned to the provider for changes.","success");
+        await loadQueue();
+      }
+      approve.addEventListener("click",()=>decide("approved",approve));
+      changes.addEventListener("click",()=>decide("changes_requested",changes));
+      actions.append(approve,changes);
+      card.append(heading,provider,location,short,desc,extras,reasonLabel,actions);
+      $("queue").append(card);
+    });
+  }
+  $("signInForm").addEventListener("submit",async e=>{
+    e.preventDefault();clearMessage();
+    const {error}=await client.auth.signInWithPassword({email:$("email").value.trim(),password:$("password").value});
+    if(error)return message(error.message,"error");
+    await loadQueue();
+  });
+  $("mfaForm").addEventListener("submit",async e=>{
+    e.preventDefault();clearMessage();
+    if(!activeFactorId||!activeChallengeId)return message("MFA challenge expired. Sign in again.","error");
+    const {error}=await client.auth.mfa.verify({factorId:activeFactorId,challengeId:activeChallengeId,code:$("mfaCode").value.trim()});
+    if(error)return message(error.message,"error");
+    $("mfaCode").value="";activeChallengeId=null;activeFactorId=null;
+    await loadQueue();
+  });
+  $("refreshQueue").addEventListener("click",loadQueue);
+  $("signOut").addEventListener("click",async()=>{await client.auth.signOut();show("signin");message("You have signed out.","success");});
+  client.auth.onAuthStateChange((event)=>{if(event==="SIGNED_OUT"){show("signin");}});
+  (async()=>{const {data}=await client.auth.getSession();if(data.session)await loadQueue();})();
+})();
+</script>
+</body>
+</html>
