@@ -106,7 +106,7 @@
             <label>Location<input id="listingLocation" minlength="2" maxlength="120" placeholder="Town, city or county" required></label>
             <label>Service area (optional)<input id="listingServiceArea" maxlength="240"></label>
             <label>Price information (optional)<input id="listingPrice" maxlength="240" placeholder="Provider-entered price information"></label>
-            <button type="submit">Save listing draft</button>
+            <div class="row"><button id="saveListingButton" type="submit">Save listing draft</button><button id="cancelListingEdit" class="secondary hidden" type="button">Cancel edit</button></div>
           </form>
           <h2>Your listings</h2>
           <div id="providerListings"></div>
@@ -280,6 +280,7 @@
 
       let eligibleAccounts = [];
       let categoryRows = [];
+      let editingListingId = null;
 
       async function populateListingWorkspace() {
         const workspace = $("listingWorkspace");
@@ -367,6 +368,30 @@
           if (["draft","unpublished"].includes(listing.listing_status)) {
             const actions = document.createElement("div");
             actions.className = "listing-actions";
+            const edit = document.createElement("button");
+            edit.type = "button";
+            edit.className = "secondary";
+            edit.textContent = "Edit draft";
+            edit.addEventListener("click", async () => {
+              const { data: fullListing, error: detailError } = await client
+                .from("provider_listings")
+                .select("id,subcategory_id,title,short_description,description,location_label,service_area,price_description,listing_status")
+                .eq("id", listing.id)
+                .single();
+              if (detailError) return showMessage(detailError.message, "error");
+              editingListingId = fullListing.id;
+              $("listingSubcategory").value = fullListing.subcategory_id;
+              $("listingTitle").value = fullListing.title;
+              $("listingShort").value = fullListing.short_description;
+              $("listingDescription").value = fullListing.description;
+              $("listingLocation").value = fullListing.location_label;
+              $("listingServiceArea").value = fullListing.service_area || "";
+              $("listingPrice").value = fullListing.price_description || "";
+              $("saveListingButton").textContent = "Update listing draft";
+              $("cancelListingEdit").classList.remove("hidden");
+              showMessage("Editing draft. Saving changes will not submit it for review.", "success");
+            });
+            actions.append(edit);
             const submit = document.createElement("button");
             submit.type = "button";
             submit.textContent = "Submit for RMA review";
@@ -383,12 +408,40 @@
             });
             actions.append(submit);
             card.append(actions);
+          } else if (listing.listing_status === "published") {
+            const actions = document.createElement("div");
+            actions.className = "listing-actions";
+            const unpublish = document.createElement("button");
+            unpublish.type = "button";
+            unpublish.className = "secondary";
+            unpublish.textContent = "Unpublish listing";
+            unpublish.addEventListener("click", async () => {
+              if (!window.confirm("Remove this listing from public marketplace results?")) return;
+              unpublish.disabled = true;
+              const { error: unpublishError } = await client.rpc("unpublish_provider_listing", {p_listing_id: listing.id});
+              if (unpublishError) {
+                unpublish.disabled = false;
+                showMessage(unpublishError.message, "error");
+                return;
+              }
+              showMessage("Listing unpublished. It is no longer available in public marketplace results.", "success");
+              await loadProviderListings();
+            });
+            actions.append(unpublish);
+            card.append(actions);
           }
           target.append(card);
         });
       }
 
       $("listingAccount").addEventListener("change", loadProviderListings);
+      $("cancelListingEdit").addEventListener("click", () => {
+        editingListingId = null;
+        $("listingForm").reset();
+        $("saveListingButton").textContent = "Save listing draft";
+        $("cancelListingEdit").classList.add("hidden");
+        clearMessage();
+      });
 
       $("listingForm").addEventListener("submit", async function(event) {
         event.preventDefault();
@@ -396,20 +449,29 @@
         const accountId = $("listingAccount").value;
         const subcategoryId = $("listingSubcategory").value;
         if (!accountId || !subcategoryId) return showMessage("Choose a provider account and approved subcategory.", "error");
-        const { error } = await client.rpc("create_provider_listing", {
-          p_provider_account_id: accountId,
+        const listingFields = {
           p_subcategory_id: subcategoryId,
           p_title: $("listingTitle").value.trim(),
           p_short_description: $("listingShort").value.trim(),
           p_description: $("listingDescription").value.trim(),
           p_location_label: $("listingLocation").value.trim(),
           p_service_area: $("listingServiceArea").value.trim() || null,
-          p_price_description: $("listingPrice").value.trim() || null,
-          p_request_id: crypto.randomUUID()
-        });
-        if (error) return showMessage(error.message, "error");
+          p_price_description: $("listingPrice").value.trim() || null
+        };
+        const result = editingListingId
+          ? await client.rpc("update_provider_listing", {p_listing_id: editingListingId, ...listingFields})
+          : await client.rpc("create_provider_listing", {
+              p_provider_account_id: accountId,
+              ...listingFields,
+              p_request_id: crypto.randomUUID()
+            });
+        if (result.error) return showMessage(result.error.message, "error");
+        const wasEditing = Boolean(editingListingId);
+        editingListingId = null;
         $("listingForm").reset();
-        showMessage("Draft saved. Review the details below before submitting it to RMA.", "success");
+        $("saveListingButton").textContent = "Save listing draft";
+        $("cancelListingEdit").classList.add("hidden");
+        showMessage(wasEditing ? "Draft updated. It has not been submitted for review." : "Draft saved. Review the details below before submitting it to RMA.", "success");
         await loadProviderListings();
       });
 
