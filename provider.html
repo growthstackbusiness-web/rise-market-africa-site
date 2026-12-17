@@ -1,0 +1,581 @@
+<!doctype html>
+<html lang="en">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <meta name="description" content="Rise Market Africa provider account access">
+  <title>Provider Access | Rise Market Africa</title>
+  <script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2.120.1"></script>
+  <style>
+    :root { color-scheme: light; --green:#123c2b; --accent:#176b45; --line:#dce7df; --muted:#64736a; }
+    * { box-sizing:border-box; }
+    body { margin:0; background:#f4f7f5; color:#203027; font:16px/1.5 Arial,sans-serif; }
+    header { background:var(--green); color:#fff; padding:18px max(5%,calc((100% - 980px)/2)); }
+    header a { color:#fff; text-decoration:none; font-weight:700; }
+    main { width:min(94%,720px); margin:32px auto 60px; }
+    .panel { background:#fff; border:1px solid var(--line); border-radius:14px; padding:clamp(18px,4vw,30px); box-shadow:0 8px 28px #163b2810; }
+    h1,h2 { color:var(--green); line-height:1.2; }
+    h1 { margin:0 0 8px; font-size:clamp(26px,5vw,34px); }
+    h2 { margin:0 0 12px; font-size:22px; }
+    p { margin:8px 0 16px; }
+    .muted { color:var(--muted); }
+    .notice { border-radius:9px; padding:12px 14px; margin:16px 0; background:#fff5dc; color:#654b13; font-size:14px; }
+    .success { background:#eaf5ed; color:#1d5b35; }
+    .error { background:#fff0ef; color:#8a2922; }
+    .tabs { display:flex; gap:8px; margin:22px 0 18px; flex-wrap:wrap; }
+    button { border:0; border-radius:8px; background:var(--accent); color:white; padding:12px 17px; font-weight:700; cursor:pointer; }
+    button.secondary { background:#e9f0eb; color:var(--green); }
+    button:disabled { opacity:.5; cursor:not-allowed; }
+    .tab[aria-selected="true"] { background:var(--green); color:white; }
+    form { display:grid; gap:13px; }
+    label { display:grid; gap:5px; font-weight:700; font-size:14px; }
+    input { width:100%; border:1px solid #b9c9bf; border-radius:8px; padding:12px; font:inherit; background:white; color:#203027; }
+    input:focus { outline:3px solid #b9ddc5; border-color:var(--accent); }
+    .hidden { display:none !important; }
+    .row { display:flex; gap:10px; flex-wrap:wrap; align-items:center; }
+    .row button { flex:1; }
+    .account { border:1px solid var(--line); border-radius:10px; padding:14px; margin:10px 0; }
+    select,textarea { width:100%; border:1px solid #b9c9bf; border-radius:8px; padding:12px; font:inherit; background:white; color:#203027; }
+    .listing-actions { display:flex; gap:8px; margin-top:10px; flex-wrap:wrap; }
+    .status { display:inline-block; border-radius:30px; background:#edf3ef; padding:3px 10px; font-size:12px; font-weight:700; text-transform:capitalize; }
+    footer { text-align:center; color:var(--muted); font-size:13px; padding:0 15px 28px; }
+  </style>
+</head>
+<body>
+  <header><a href="index.html">Rise Market Africa</a></header>
+  <main>
+    <section class="panel">
+      <h1>Provider account access</h1>
+      <p class="muted">Create and manage your provider account on Rise Market Africa.</p>
+      <div id="registrationGate" class="notice">Provider registration is not yet open. We are completing the required account-security settings before accepting new providers.</div>
+      <div id="message" class="notice hidden" role="status" aria-live="polite"></div>
+
+      <div id="authArea">
+        <div class="tabs" role="tablist" aria-label="Account access">
+          <button id="loginTab" class="tab" type="button" aria-selected="true">Sign in</button>
+          <button id="signupTab" class="tab secondary" type="button" aria-selected="false" disabled>Create account (not open)</button>
+        </div>
+
+        <form id="loginForm">
+          <label>Email address<input id="loginEmail" type="email" autocomplete="email" required></label>
+          <label>Password<input id="loginPassword" type="password" autocomplete="current-password" required></label>
+          <div class="row"><button type="submit">Sign in</button><button id="resetPassword" class="secondary" type="button">Reset password</button></div>
+        </form>
+
+        <form id="signupForm" class="hidden">
+          <label>Full name<input id="fullName" autocomplete="name" required maxlength="120"></label>
+          <label>Email address<input id="signupEmail" type="email" autocomplete="email" required></label>
+          <label>Password<input id="signupPassword" type="password" autocomplete="new-password" minlength="12" required></label>
+          <label>Phone number in international format<input id="signupPhone" type="tel" placeholder="+231..." autocomplete="tel" required></label>
+          <button id="signupButton" type="submit" disabled>Registration temporarily closed</button>
+        </form>
+      </div>
+
+      <section id="phoneArea" class="hidden">
+        <h2>Verify your phone number</h2>
+        <p class="muted">Your email/password account is separate from phone verification. We will send a one-time code to the number you provide.</p>
+        <form id="phoneForm">
+          <label>Phone number in international format<input id="phoneNumber" type="tel" placeholder="+231..." autocomplete="tel" required></label>
+          <button type="submit">Send verification code</button>
+        </form>
+        <form id="otpForm" class="hidden">
+          <label>Six-digit verification code<input id="otpCode" inputmode="numeric" autocomplete="one-time-code" pattern="[0-9]{6}" maxlength="6" required></label>
+          <button type="submit">Verify phone</button>
+        </form>
+      </section>
+
+      <section id="accountArea" class="hidden">
+        <h2>Your provider accounts</h2>
+        <p class="muted">A verified phone number is required before creating a provider account.</p>
+        <form id="accountForm">
+          <label>Business or provider name<input id="accountBusinessName" required minlength="2" maxlength="120"></label>
+          <label>Public display name (optional)<input id="accountDisplayName" maxlength="120"></label>
+          <button type="submit">Create provider account</button>
+        </form>
+        <section id="listingWorkspace" class="hidden">
+          <h2>Manage marketplace listings</h2>
+          <p class="muted">Create a draft under an eligible provider account. Submitting sends it to RMA for review; it does not publish it.</p>
+          <label>Provider account<select id="listingAccount" required></select></label>
+          <form id="listingForm">
+            <label>Marketplace category and subcategory<select id="listingSubcategory" required></select></label>
+            <label>Listing title<input id="listingTitle" minlength="5" maxlength="100" required></label>
+            <label>Short description<input id="listingShort" minlength="15" maxlength="220" required></label>
+            <label>Full description<textarea id="listingDescription" minlength="40" maxlength="5000" rows="5" required></textarea></label>
+            <label>Location<input id="listingLocation" minlength="2" maxlength="120" placeholder="Town, city or county" required></label>
+            <label>Service area (optional)<input id="listingServiceArea" maxlength="240"></label>
+            <label>Price information (optional)<input id="listingPrice" maxlength="240" placeholder="Provider-entered price information"></label>
+            <div class="row"><button id="saveListingButton" type="submit">Save listing draft</button><button id="cancelListingEdit" class="secondary hidden" type="button">Cancel edit</button></div>
+          </form>
+          <h2>Your listings</h2>
+          <div id="providerListings"></div>
+        </section>
+        <div id="accountsList"></div>
+        <div class="row"><button id="signOut" class="secondary" type="button">Sign out</button></div>
+      </section>
+    </section>
+  </main>
+  <footer>RMA TEST-connected preview. Do not submit identity documents or payment details here.</footer>
+
+  <script>
+    (function () {
+      "use strict";
+
+      // Publishable key only. Never place a service-role or secret key in browser code.
+      const SUPABASE_URL = "https://luevqvktqrofduavokvh.supabase.co";
+      const SUPABASE_PUBLISHABLE_KEY = "sb_publishable_L5WFuJsIeoYtkeyFiODfHg_1fRB-St6";
+      const REGISTRATION_ENABLED = false; // Keep false until Auth security and delivery settings are verified.
+      const client = window.supabase.createClient(SUPABASE_URL, SUPABASE_PUBLISHABLE_KEY);
+
+      const $ = (id) => document.getElementById(id);
+      const message = $("message");
+      let currentPhone = "";
+
+      function showMessage(text, kind) {
+        message.textContent = text;
+        message.className = "notice " + (kind || "");
+      }
+      function clearMessage() {
+        message.textContent = "";
+        message.className = "notice hidden";
+      }
+      function showSection(name) {
+        $("authArea").classList.toggle("hidden", name !== "auth");
+        $("phoneArea").classList.toggle("hidden", name !== "phone");
+        $("accountArea").classList.toggle("hidden", name !== "account");
+      }
+      function normalizePhone(value) {
+        return value.replace(/[\s().-]/g, "");
+      }
+      function requestId(userId) {
+        const key = "rma_provider_account_request_id:" + userId;
+        let id = sessionStorage.getItem(key);
+        if (!id) {
+          id = crypto.randomUUID();
+          sessionStorage.setItem(key, id);
+        }
+        return id;
+      }
+
+      function clearProviderWorkspace() {
+        currentPhone = "";
+        eligibleAccounts = [];
+        categoryRows = [];
+        editingListingId = null;
+        ["signupForm", "phoneForm", "otpForm", "accountForm", "listingForm"].forEach(id => $(id).reset());
+        $("otpForm").classList.add("hidden");
+        $("listingWorkspace").classList.add("hidden");
+        $("accountsList").replaceChildren();
+        $("providerListings").replaceChildren();
+        $("listingAccount").replaceChildren();
+        $("listingSubcategory").replaceChildren();
+        $("saveListingButton").textContent = "Save listing draft";
+        $("cancelListingEdit").classList.add("hidden");
+        sessionStorage.removeItem("rma_provider_account_request_id");
+        Object.keys(sessionStorage).filter(key => key.startsWith("rma_provider_account_request_id:"))
+          .forEach(key => sessionStorage.removeItem(key));
+      }
+
+      $("signupTab").disabled = !REGISTRATION_ENABLED;
+      $("signupButton").disabled = !REGISTRATION_ENABLED;
+      $("signupButton").textContent = REGISTRATION_ENABLED ? "Create account" : "Registration temporarily closed";
+      $("registrationGate").classList.toggle("hidden", REGISTRATION_ENABLED);
+
+      $("loginTab").addEventListener("click", function () {
+        $("loginForm").classList.remove("hidden");
+        $("signupForm").classList.add("hidden");
+        $("loginTab").setAttribute("aria-selected", "true");
+        $("signupTab").setAttribute("aria-selected", "false");
+        clearMessage();
+      });
+      $("signupTab").addEventListener("click", function () {
+        if (!REGISTRATION_ENABLED) return;
+        $("loginForm").classList.add("hidden");
+        $("signupForm").classList.remove("hidden");
+        $("loginTab").setAttribute("aria-selected", "false");
+        $("signupTab").setAttribute("aria-selected", "true");
+        clearMessage();
+      });
+
+      $("loginForm").addEventListener("submit", async function (event) {
+        event.preventDefault();
+        clearMessage();
+        const { error } = await client.auth.signInWithPassword({
+          email: $("loginEmail").value.trim(),
+          password: $("loginPassword").value
+        });
+        if (error) return showMessage(error.message, "error");
+        await refreshSession();
+      });
+
+      $("resetPassword").addEventListener("click", async function () {
+        const email = $("loginEmail").value.trim();
+        if (!email) return showMessage("Enter your email address first.", "error");
+        const { error } = await client.auth.resetPasswordForEmail(email, {
+          redirectTo: window.location.origin + window.location.pathname
+        });
+        if (error) return showMessage(error.message, "error");
+        showMessage("If this email is registered, a password-reset message will be sent.", "success");
+      });
+
+      $("signupForm").addEventListener("submit", async function (event) {
+        event.preventDefault();
+        if (!REGISTRATION_ENABLED) return showMessage("New provider registration is temporarily closed.", "error");
+        clearMessage();
+        const phone = normalizePhone($("signupPhone").value);
+        const { data, error } = await client.auth.signUp({
+          email: $("signupEmail").value.trim(),
+          password: $("signupPassword").value,
+          options: {
+            emailRedirectTo: window.location.origin + window.location.pathname,
+            data: { full_name: $("fullName").value.trim() }
+          }
+        });
+        if (error) return showMessage(error.message, "error");
+        currentPhone = phone;
+        if (!data.session) {
+          showMessage("Account request received. Check your email and confirm your address, then return here to sign in and verify your phone.", "success");
+          return;
+        }
+        await beginPhoneVerification(phone);
+      });
+
+      async function beginPhoneVerification(phone) {
+        currentPhone = normalizePhone(phone);
+        if (!/^\+[1-9][0-9]{7,14}$/.test(currentPhone)) {
+          showSection("phone");
+          return showMessage("Enter a valid international phone number, including the country code (for Liberia, +231).", "error");
+        }
+        const { error } = await client.auth.updateUser({ phone: currentPhone });
+        if (error) {
+          showSection("phone");
+          return showMessage(error.message, "error");
+        }
+        $("phoneNumber").value = currentPhone;
+        $("otpForm").classList.remove("hidden");
+        showSection("phone");
+        showMessage("A verification code has been requested. Enter the six-digit code sent to your phone.", "success");
+      }
+
+      $("phoneForm").addEventListener("submit", async function (event) {
+        event.preventDefault();
+        clearMessage();
+        await beginPhoneVerification($("phoneNumber").value);
+      });
+
+      $("otpForm").addEventListener("submit", async function (event) {
+        event.preventDefault();
+        clearMessage();
+        const phone = normalizePhone($("phoneNumber").value);
+        const token = $("otpCode").value.trim();
+        const { error } = await client.auth.verifyOtp({
+          phone: phone,
+          token: token,
+          type: "phone_change"
+        });
+        if (error) return showMessage(error.message, "error");
+        currentPhone = phone;
+        showMessage("Phone number verified.", "success");
+        await refreshSession();
+      });
+
+      async function refreshSession() {
+        const { data, error } = await client.auth.getUser();
+        if (error || !data.user) {
+          showSection("auth");
+          return;
+        }
+        const user = data.user;
+        if (!user.phone_confirmed_at) {
+          showSection("phone");
+          $("phoneNumber").value = user.phone || currentPhone;
+          $("otpForm").classList.add("hidden");
+          showMessage("Sign-in successful. Verify your phone number to continue.", "");
+          return;
+        }
+        showSection("account");
+        await loadAccounts();
+      }
+
+      let eligibleAccounts = [];
+      let categoryRows = [];
+      let editingListingId = null;
+
+      async function populateListingWorkspace() {
+        const workspace = $("listingWorkspace");
+        const accountSelect = $("listingAccount");
+        const categorySelect = $("listingSubcategory");
+        const { data: memberships, error: membershipError } = await client
+          .from("provider_account_memberships")
+          .select("provider_account_id,role,membership_status")
+          .eq("membership_status", "active")
+          .in("role", ["primary_provider_owner", "account_administrator"]);
+        if (membershipError) {
+          workspace.classList.add("hidden");
+          return showMessage("Could not check listing permissions: " + membershipError.message, "error");
+        }
+        const ids = [...new Set((memberships || []).map(row => row.provider_account_id))];
+        if (!ids.length) {
+          workspace.classList.add("hidden");
+          return;
+        }
+        const [{ data: accounts, error: accountsError }, { data: categories, error: categoriesError }] = await Promise.all([
+          client.from("provider_accounts").select("id,business_name,display_name,account_status").in("id", ids).order("created_at", {ascending:false}),
+          client.from("marketplace_categories").select("id,parent_id,name,display_order,is_active").eq("is_active", true).order("display_order", {ascending:true})
+        ]);
+        if (accountsError || categoriesError) {
+          workspace.classList.add("hidden");
+          return showMessage("Could not load listing setup: " + (accountsError || categoriesError).message, "error");
+        }
+        eligibleAccounts = (accounts || []).filter(a => ["draft","pending_review","active"].includes(a.account_status));
+        categoryRows = categories || [];
+        if (!eligibleAccounts.length) {
+          workspace.classList.add("hidden");
+          return;
+        }
+        accountSelect.replaceChildren();
+        eligibleAccounts.forEach(account => {
+          const option = document.createElement("option");
+          option.value = account.id;
+          option.textContent = account.display_name || account.business_name;
+          accountSelect.append(option);
+        });
+        categorySelect.replaceChildren();
+        const parents = categoryRows.filter(row => row.parent_id === null);
+        parents.forEach(parent => {
+          const children = categoryRows.filter(row => row.parent_id === parent.id);
+          if (!children.length) return;
+          const group = document.createElement("optgroup");
+          group.label = parent.name;
+          children.forEach(child => {
+            const option = document.createElement("option");
+            option.value = child.id;
+            option.textContent = child.name;
+            group.append(option);
+          });
+          categorySelect.append(group);
+        });
+        workspace.classList.remove("hidden");
+        await loadProviderListings();
+      }
+
+      async function loadProviderListings() {
+        const accountId = $("listingAccount").value;
+        const target = $("providerListings");
+        if (!accountId) { target.textContent = "Select a provider account."; return; }
+        target.textContent = "Loading listings...";
+        const { data, error } = await client
+          .from("provider_listings")
+          .select("id,title,short_description,location_label,listing_status,created_at,updated_at")
+          .eq("provider_account_id", accountId)
+          .order("updated_at", {ascending:false});
+        if (error) { target.textContent = "Could not load listings: " + error.message; return; }
+        target.replaceChildren();
+        if (!data || !data.length) { target.textContent = "No listings yet. Create your first draft above."; return; }
+        data.forEach(listing => {
+          const card = document.createElement("div");
+          card.className = "account";
+          const heading = document.createElement("strong");
+          heading.textContent = listing.title;
+          const details = document.createElement("p");
+          details.className = "muted";
+          details.textContent = listing.short_description + " · " + listing.location_label;
+          const status = document.createElement("span");
+          status.className = "status";
+          status.textContent = listing.listing_status.replaceAll("_", " ");
+          card.append(heading, details, status);
+          if (["draft","unpublished"].includes(listing.listing_status)) {
+            const actions = document.createElement("div");
+            actions.className = "listing-actions";
+            const edit = document.createElement("button");
+            edit.type = "button";
+            edit.className = "secondary";
+            edit.textContent = "Edit draft";
+            edit.addEventListener("click", async () => {
+              const { data: fullListing, error: detailError } = await client
+                .from("provider_listings")
+                .select("id,subcategory_id,title,short_description,description,location_label,service_area,price_description,listing_status")
+                .eq("id", listing.id)
+                .single();
+              if (detailError) return showMessage(detailError.message, "error");
+              editingListingId = fullListing.id;
+              $("listingSubcategory").value = fullListing.subcategory_id;
+              $("listingTitle").value = fullListing.title;
+              $("listingShort").value = fullListing.short_description;
+              $("listingDescription").value = fullListing.description;
+              $("listingLocation").value = fullListing.location_label;
+              $("listingServiceArea").value = fullListing.service_area || "";
+              $("listingPrice").value = fullListing.price_description || "";
+              $("saveListingButton").textContent = "Update listing draft";
+              $("cancelListingEdit").classList.remove("hidden");
+              showMessage("Editing draft. Saving changes will not submit it for review.", "success");
+            });
+            actions.append(edit);
+            const submit = document.createElement("button");
+            submit.type = "button";
+            submit.textContent = "Submit for RMA review";
+            submit.addEventListener("click", async () => {
+              submit.disabled = true;
+              const { error: submitError } = await client.rpc("submit_provider_listing_for_review", {p_listing_id: listing.id});
+              if (submitError) {
+                submit.disabled = false;
+                showMessage(submitError.message, "error");
+                return;
+              }
+              showMessage("Listing submitted for RMA review. It is not public until RMA approves publication.", "success");
+              await loadProviderListings();
+            });
+            actions.append(submit);
+            card.append(actions);
+          } else if (listing.listing_status === "published") {
+            const actions = document.createElement("div");
+            actions.className = "listing-actions";
+            const unpublish = document.createElement("button");
+            unpublish.type = "button";
+            unpublish.className = "secondary";
+            unpublish.textContent = "Unpublish listing";
+            unpublish.addEventListener("click", async () => {
+              if (!window.confirm("Remove this listing from public marketplace results?")) return;
+              unpublish.disabled = true;
+              const { error: unpublishError } = await client.rpc("unpublish_provider_listing", {p_listing_id: listing.id});
+              if (unpublishError) {
+                unpublish.disabled = false;
+                showMessage(unpublishError.message, "error");
+                return;
+              }
+              showMessage("Listing unpublished. It is no longer available in public marketplace results.", "success");
+              await loadProviderListings();
+            });
+            actions.append(unpublish);
+            card.append(actions);
+          }
+          target.append(card);
+        });
+      }
+
+      $("listingAccount").addEventListener("change", loadProviderListings);
+      $("cancelListingEdit").addEventListener("click", () => {
+        editingListingId = null;
+        $("listingForm").reset();
+        $("saveListingButton").textContent = "Save listing draft";
+        $("cancelListingEdit").classList.add("hidden");
+        clearMessage();
+      });
+
+      $("listingForm").addEventListener("submit", async function(event) {
+        event.preventDefault();
+        clearMessage();
+        const accountId = $("listingAccount").value;
+        const subcategoryId = $("listingSubcategory").value;
+        if (!accountId || !subcategoryId) return showMessage("Choose a provider account and approved subcategory.", "error");
+        const listingFields = {
+          p_subcategory_id: subcategoryId,
+          p_title: $("listingTitle").value.trim(),
+          p_short_description: $("listingShort").value.trim(),
+          p_description: $("listingDescription").value.trim(),
+          p_location_label: $("listingLocation").value.trim(),
+          p_service_area: $("listingServiceArea").value.trim() || null,
+          p_price_description: $("listingPrice").value.trim() || null
+        };
+        const result = editingListingId
+          ? await client.rpc("update_provider_listing", {p_listing_id: editingListingId, ...listingFields})
+          : await client.rpc("create_provider_listing", {
+              p_provider_account_id: accountId,
+              ...listingFields,
+              p_request_id: crypto.randomUUID()
+            });
+        if (result.error) return showMessage(result.error.message, "error");
+        const wasEditing = Boolean(editingListingId);
+        editingListingId = null;
+        $("listingForm").reset();
+        $("saveListingButton").textContent = "Save listing draft";
+        $("cancelListingEdit").classList.add("hidden");
+        showMessage(wasEditing ? "Draft updated. It has not been submitted for review." : "Draft saved. Review the details below before submitting it to RMA.", "success");
+        await loadProviderListings();
+      });
+
+      async function loadAccounts() {
+        const list = $("accountsList");
+        list.textContent = "Loading accounts...";
+        const { data: memberships, error: membershipError } = await client
+          .from("provider_account_memberships")
+          .select("provider_account_id,role,membership_status")
+          .eq("membership_status", "active");
+        if (membershipError) {
+          list.textContent = "Could not load provider accounts: " + membershipError.message;
+          return;
+        }
+        const ids = (memberships || []).map((item) => item.provider_account_id);
+        if (!ids.length) {
+          list.textContent = "No provider account has been created yet.";
+          return;
+        }
+        const { data: accounts, error } = await client
+          .from("provider_accounts")
+          .select("id,business_name,display_name,account_status,created_at")
+          .in("id", ids)
+          .order("created_at", { ascending: false });
+        if (error) {
+          list.textContent = "Could not load provider accounts: " + error.message;
+          return;
+        }
+        list.replaceChildren();
+        (accounts || []).forEach((account) => {
+          const card = document.createElement("div");
+          card.className = "account";
+          const name = document.createElement("strong");
+          name.textContent = account.display_name || account.business_name;
+          const details = document.createElement("p");
+          details.className = "muted";
+          details.textContent = account.business_name;
+          const status = document.createElement("span");
+          status.className = "status";
+          status.textContent = account.account_status.replaceAll("_", " ");
+          card.append(name, details, status);
+          list.append(card);
+        });
+        await populateListingWorkspace();
+      }
+
+      $("accountForm").addEventListener("submit", async function (event) {
+        event.preventDefault();
+        clearMessage();
+        const { data: userData, error: userError } = await client.auth.getUser();
+        if (userError || !userData.user || !userData.user.phone_confirmed_at) {
+          return showMessage("A signed-in account with a verified phone number is required.", "error");
+        }
+        const businessName = $("accountBusinessName").value.trim();
+        const displayName = $("accountDisplayName").value.trim() || businessName;
+        const { error } = await client.rpc("create_provider_account", {
+          p_business_name: businessName,
+          p_display_name: displayName,
+          p_request_id: requestId(userData.user.id)
+        });
+        if (error) return showMessage(error.message, "error");
+        sessionStorage.removeItem("rma_provider_account_request_id:" + userData.user.id);
+        $("accountForm").reset();
+        showMessage("Provider account created. Its current status is subject to RMA review; this does not publish a marketplace listing.", "success");
+        await loadAccounts();
+      });
+
+      $("signOut").addEventListener("click", async function () {
+        const { error } = await client.auth.signOut();
+        if (error) return showMessage(error.message, "error");
+        clearProviderWorkspace();
+        showSection("auth");
+        showMessage("You have signed out.", "success");
+      });
+
+      client.auth.onAuthStateChange(function (event) {
+        if (event === "SIGNED_OUT") {
+          clearProviderWorkspace();
+          showSection("auth");
+        } else if (event === "SIGNED_IN" || event === "TOKEN_REFRESHED" || event === "USER_UPDATED") {
+          setTimeout(refreshSession, 0);
+        }
+      });
+
+      refreshSession();
+    })();
+  </script>
+</body>
+</html>
