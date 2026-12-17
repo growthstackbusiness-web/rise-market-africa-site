@@ -19,7 +19,7 @@
     button.secondary{background:#e9f0eb;color:var(--green)}button.danger{background:#8b392c}button:disabled{opacity:.5;cursor:not-allowed}
     .notice{border-radius:9px;padding:12px 14px;margin:14px 0;background:#fff5dc;color:#654b13}
     .success{background:#eaf5ed;color:#1d5b35}.error{background:#fff0ef;color:#8a2922}
-    .hidden{display:none!important}.row{display:flex;gap:9px;flex-wrap:wrap;align-items:center}
+    .hidden{display:none!important}.qr{display:block;width:220px;max-width:100%;height:auto;margin:12px auto;border:1px solid var(--line);padding:10px;background:#fff;border-radius:8px}.secret{display:block;overflow-wrap:anywhere;padding:12px;background:#f4f7f5;border-radius:8px;font-family:monospace}.row{display:flex;gap:9px;flex-wrap:wrap;align-items:center}
     .row button{flex:1}.meta{font-size:13px;color:var(--muted)}.pill{display:inline-block;border-radius:30px;background:#edf3ef;padding:3px 10px;font-size:12px;font-weight:700}
     .detail{white-space:pre-wrap;overflow-wrap:anywhere}.actions{display:grid;grid-template-columns:1fr 1fr;gap:10px;margin-top:12px}
     footer{text-align:center;color:var(--muted);font-size:13px;padding:0 16px 28px}
@@ -40,6 +40,23 @@
         <label>Password<input id="password" type="password" autocomplete="current-password" required></label>
         <button type="submit">Sign in</button>
       </form>
+    </section>
+    <section id="mfaSetupArea" class="hidden">
+      <h2>Set up your authenticator app</h2>
+      <p class="muted">This creates a TOTP authenticator factor for the account you just signed in with. Scan the QR code with an authenticator app, or enter the setup key manually. Then enter the current six-digit code below to verify enrollment.</p>
+      <img id="mfaQr" class="qr" alt="Authenticator setup QR code">
+      <p><strong>Manual setup key</strong></p>
+      <code id="mfaSecret" class="secret"></code>
+      <p class="meta">Keep this setup key private. Do not send it to RMA staff or anyone else.</p>
+      <form id="mfaSetupForm">
+        <label>Six-digit authenticator code<input id="mfaSetupCode" inputmode="numeric" autocomplete="one-time-code" pattern="[0-9]{6}" maxlength="6" required></label>
+        <button type="submit">Verify authenticator and continue</button>
+      </form>
+    </section>
+    <section id="mfaPendingArea" class="hidden">
+      <h2>Incomplete authenticator setup found</h2>
+      <p class="muted">This account has an unverified authenticator factor from an earlier setup attempt. The original setup key cannot be recovered. If you still have the original QR code or setup key, complete setup from that session. Otherwise, you can remove the incomplete factor and start again.</p>
+      <button id="restartMfaSetup" class="secondary" type="button">Restart authenticator setup</button>
     </section>
     <section id="mfaArea" class="hidden">
       <h2>Complete multi-factor authentication</h2>
@@ -66,16 +83,41 @@
   let activeFactorId=null, activeChallengeId=null, staffEmail="";
   function message(text,kind){$("message").textContent=text;$("message").className="notice "+(kind||"");}
   function clearMessage(){$("message").textContent="";$("message").className="notice hidden";}
-  function show(area){$("signInArea").classList.toggle("hidden",area!=="signin");$("mfaArea").classList.toggle("hidden",area!=="mfa");$("queueArea").classList.toggle("hidden",area!=="queue");}
+  function show(area){
+    ["signin","setup","pending","mfa","queue"].forEach(name=>{
+      const id={signin:"signInArea",setup:"mfaSetupArea",pending:"mfaPendingArea",mfa:"mfaArea",queue:"queueArea"}[name];
+      $(id).classList.toggle("hidden",area!==name);
+    });
+  }
+  async function beginMfaEnrollment(){
+    const {data,error}=await client.auth.mfa.enroll({factorType:"totp",friendlyName:"RMA Platform Founder authenticator"});
+    if(error){message("Could not start authenticator setup: "+error.message,"error");return false;}
+    activeFactorId=data.id;
+    $("mfaQr").src="data:image/svg+xml;charset=utf-8,"+encodeURIComponent(data.totp.qr_code);
+    $("mfaSecret").textContent=data.totp.secret;
+    const {data:challenge,error:challengeError}=await client.auth.mfa.challenge({factorId:activeFactorId});
+    if(challengeError){message("Authenticator created, but verification could not start: "+challengeError.message,"error");show("setup");return false;}
+    activeChallengeId=challenge.id;
+    show("setup");
+    message("Scan the QR code or enter the manual key, then verify a current code from your authenticator app.","");
+    return false;
+  }
   async function assureAAL2(){
     const {data,error}=await client.auth.mfa.getAuthenticatorAssuranceLevel();
     if(error){message(error.message,"error");return false;}
     if(data.currentLevel==="aal2")return true;
-    if(data.nextLevel!=="aal2"){message("This account is not configured for the required MFA level. Ask the Platform Founder to arrange administrator MFA; do not bypass this control.","error");return false;}
     const {data:factors,error:factorError}=await client.auth.mfa.listFactors();
     if(factorError){message(factorError.message,"error");return false;}
-    const verified=(factors.totp||[]).find(f=>f.status==="verified");
-    if(!verified){message("No verified authenticator factor is enrolled. Administrator MFA setup is required before reviewing listings.","error");return false;}
+    const allTotp=factors.totp||[];
+    const verified=allTotp.find(f=>f.status==="verified");
+    if(!verified){
+      if(allTotp.some(f=>f.status==="unverified")){
+        show("pending");
+        message("An incomplete authenticator enrollment already exists for this account.","");
+        return false;
+      }
+      return beginMfaEnrollment();
+    }
     activeFactorId=verified.id;
     const {data:challenge,error:challengeError}=await client.auth.mfa.challenge({factorId:activeFactorId});
     if(challengeError){message(challengeError.message,"error");return false;}
@@ -86,7 +128,10 @@
   }
   async function loadQueue(){
     const elevated=await assureAAL2();
-    if(!elevated){if(!$("mfaArea").classList.contains("hidden"))return;show("signin");return;}
+    if(!elevated){
+      if(!$("mfaArea").classList.contains("hidden")||!$("mfaSetupArea").classList.contains("hidden")||!$("mfaPendingArea").classList.contains("hidden"))return;
+      show("signin");return;
+    }
     const {data:userData,error:userError}=await client.auth.getUser();
     if(userError||!userData.user){show("signin");return message("Please sign in again.","error");}
     staffEmail=userData.user.email||"Authorised administrator";
@@ -152,6 +197,27 @@
     if(error)return message(error.message,"error");
     $("mfaCode").value="";activeChallengeId=null;activeFactorId=null;
     await loadQueue();
+  });
+  $("mfaSetupForm").addEventListener("submit",async e=>{
+    e.preventDefault();clearMessage();
+    if(!activeFactorId||!activeChallengeId)return message("Authenticator setup expired. Sign in again and restart setup.","error");
+    const {error}=await client.auth.mfa.verify({factorId:activeFactorId,challengeId:activeChallengeId,code:$("mfaSetupCode").value.trim()});
+    if(error)return message(error.message,"error");
+    $("mfaSetupCode").value="";$("mfaQr").removeAttribute("src");$("mfaSecret").textContent="";
+    activeChallengeId=null;activeFactorId=null;
+    message("Authenticator enrolled and verified. Continuing to the protected review console.","success");
+    await loadQueue();
+  });
+  $("restartMfaSetup").addEventListener("click",async()=>{
+    if(!window.confirm("Remove the incomplete, unverified authenticator factor(s) from this signed-in account and start a new setup? This does not change the account's RMA role."))return;
+    const {data,error}=await client.auth.mfa.listFactors();
+    if(error)return message(error.message,"error");
+    const pending=(data.totp||[]).filter(f=>f.status==="unverified");
+    for(const factor of pending){
+      const {error:removeError}=await client.auth.mfa.unenroll({factorId:factor.id});
+      if(removeError)return message("Could not remove the incomplete factor: "+removeError.message,"error");
+    }
+    await beginMfaEnrollment();
   });
   $("refreshQueue").addEventListener("click",loadQueue);
   $("signOut").addEventListener("click",async()=>{await client.auth.signOut();show("signin");message("You have signed out.","success");});
