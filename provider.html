@@ -146,13 +146,33 @@
       function normalizePhone(value) {
         return value.replace(/[\s().-]/g, "");
       }
-      function requestId() {
-        let id = sessionStorage.getItem("rma_provider_account_request_id");
+      function requestId(userId) {
+        const key = "rma_provider_account_request_id:" + userId;
+        let id = sessionStorage.getItem(key);
         if (!id) {
           id = crypto.randomUUID();
-          sessionStorage.setItem("rma_provider_account_request_id", id);
+          sessionStorage.setItem(key, id);
         }
         return id;
+      }
+
+      function clearProviderWorkspace() {
+        currentPhone = "";
+        eligibleAccounts = [];
+        categoryRows = [];
+        editingListingId = null;
+        ["signupForm", "phoneForm", "otpForm", "accountForm", "listingForm"].forEach(id => $(id).reset());
+        $("otpForm").classList.add("hidden");
+        $("listingWorkspace").classList.add("hidden");
+        $("accountsList").replaceChildren();
+        $("providerListings").replaceChildren();
+        $("listingAccount").replaceChildren();
+        $("listingSubcategory").replaceChildren();
+        $("saveListingButton").textContent = "Save listing draft";
+        $("cancelListingEdit").classList.add("hidden");
+        sessionStorage.removeItem("rma_provider_account_request_id");
+        Object.keys(sessionStorage).filter(key => key.startsWith("rma_provider_account_request_id:"))
+          .forEach(key => sessionStorage.removeItem(key));
       }
 
       $("signupTab").disabled = !REGISTRATION_ENABLED;
@@ -528,10 +548,10 @@
         const { error } = await client.rpc("create_provider_account", {
           p_business_name: businessName,
           p_display_name: displayName,
-          p_request_id: requestId()
+          p_request_id: requestId(userData.user.id)
         });
         if (error) return showMessage(error.message, "error");
-        sessionStorage.removeItem("rma_provider_account_request_id");
+        sessionStorage.removeItem("rma_provider_account_request_id:" + userData.user.id);
         $("accountForm").reset();
         showMessage("Provider account created. Its current status is subject to RMA review; this does not publish a marketplace listing.", "success");
         await loadAccounts();
@@ -540,12 +560,16 @@
       $("signOut").addEventListener("click", async function () {
         const { error } = await client.auth.signOut();
         if (error) return showMessage(error.message, "error");
+        clearProviderWorkspace();
         showSection("auth");
         showMessage("You have signed out.", "success");
       });
 
       client.auth.onAuthStateChange(function (event) {
-        if (event === "SIGNED_IN" || event === "TOKEN_REFRESHED" || event === "USER_UPDATED") {
+        if (event === "SIGNED_OUT") {
+          clearProviderWorkspace();
+          showSection("auth");
+        } else if (event === "SIGNED_IN" || event === "TOKEN_REFRESHED" || event === "USER_UPDATED") {
           setTimeout(refreshSession, 0);
         }
       });
