@@ -83,6 +83,14 @@
   let activeFactorId=null, activeChallengeId=null, staffEmail="";
   function message(text,kind){$("message").textContent=text;$("message").className="notice "+(kind||"");}
   function clearMessage(){$("message").textContent="";$("message").className="notice hidden";}
+  function clearMfaSetup(){
+    $("mfaQr").removeAttribute("src");
+    $("mfaSecret").textContent="";
+    $("mfaSetupCode").value="";
+    $("mfaCode").value="";
+    activeFactorId=null;
+    activeChallengeId=null;
+  }
   function show(area){
     ["signin","setup","pending","mfa","queue"].forEach(name=>{
       const id={signin:"signInArea",setup:"mfaSetupArea",pending:"mfaPendingArea",mfa:"mfaArea",queue:"queueArea"}[name];
@@ -221,8 +229,8 @@
     await beginMfaEnrollment();
   });
   $("refreshQueue").addEventListener("click",loadQueue);
-  $("signOut").addEventListener("click",async()=>{await client.auth.signOut();show("signin");message("You have signed out.","success");});
-  client.auth.onAuthStateChange((event)=>{if(event==="SIGNED_OUT"){show("signin");}});
+  $("signOut").addEventListener("click",async()=>{await client.auth.signOut();clearMfaSetup();show("signin");message("You have signed out.","success");});
+  client.auth.onAuthStateChange((event)=>{if(event==="SIGNED_OUT"){clearMfaSetup();show("signin");}});
   (async()=>{const {data}=await client.auth.getSession();if(data.session)await loadQueue();})();
 })();
 </script>
