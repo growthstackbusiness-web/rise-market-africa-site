@@ -112,18 +112,23 @@
       const actions=document.createElement("div");actions.className="actions";
       const approve=document.createElement("button");approve.type="button";approve.textContent="Approve and publish";
       const changes=document.createElement("button");changes.type="button";changes.className="danger";changes.textContent="Return for changes";
+      let pendingAttempt=null;
       async function decide(decision,button){
         const note=reason.value.trim();
         if(note.length<10){message("Please enter review notes of at least 10 characters.","error");reason.focus();return;}
         if(!window.confirm(decision==="approved"?"Approve and publish this listing? It will become visible in public marketplace results.":"Return this listing to the provider as a draft for changes?"))return;
         approve.disabled=true;changes.disabled=true;
+        if(!pendingAttempt||pendingAttempt.decision!==decision||pendingAttempt.reason!==note){
+          pendingAttempt={id:crypto.randomUUID(),decision,reason:note};
+        }
         const {error:reviewError}=await client.rpc("review_provider_listing",{
-          p_review_request_id:crypto.randomUUID(),
+          p_review_request_id:pendingAttempt.id,
           p_listing_id:item.listing_id,
           p_decision:decision,
           p_reason:note
         });
-        if(reviewError){approve.disabled=false;changes.disabled=false;message(reviewError.message,"error");return;}
+        if(reviewError){approve.disabled=false;changes.disabled=false;message(reviewError.message+" If this was a connection interruption, retry without changing the decision or notes so the same request ID can be safely replayed.","error");return;}
+        pendingAttempt=null;
         message(decision==="approved"?"Listing approved and published.":"Listing returned to the provider for changes.","success");
         await loadQueue();
       }
