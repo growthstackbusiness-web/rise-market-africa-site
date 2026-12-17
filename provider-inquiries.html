@@ -1,0 +1,256 @@
+<!doctype html>
+<html lang="en">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <meta name="description" content="Manage customer inquiries for your Rise Market Africa provider account.">
+  <title>Customer Inquiries | Rise Market Africa</title>
+  <script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2.120.1"></script>
+  <style>
+    :root { color-scheme:light; --green:#123c2b; --accent:#176b45; --line:#dce7df; --muted:#64736a; }
+    * { box-sizing:border-box; }
+    body { margin:0; background:#f4f7f5; color:#203027; font:16px/1.5 Arial,sans-serif; }
+    header { background:var(--green); color:#fff; padding:16px max(5%,calc((100% - 1040px)/2)); display:flex; justify-content:space-between; gap:12px; align-items:center; flex-wrap:wrap; }
+    header a { color:#fff; text-decoration:none; font-weight:700; }
+    main { width:min(94%,1040px); margin:28px auto 54px; }
+    .panel { background:#fff; border:1px solid var(--line); border-radius:14px; padding:clamp(16px,3vw,26px); box-shadow:0 8px 28px #163b2810; }
+    h1,h2,h3 { color:var(--green); line-height:1.2; }
+    h1 { margin:0 0 8px; font-size:clamp(25px,4vw,34px); }
+    h2 { margin:0 0 12px; font-size:21px; }
+    p { margin:7px 0 14px; }
+    .muted { color:var(--muted); }
+    .notice { border-radius:9px; padding:12px 14px; margin:15px 0; background:#fff5dc; color:#654b13; font-size:14px; }
+    .success { background:#eaf5ed; color:#1d5b35; }
+    .error { background:#fff0ef; color:#8a2922; }
+    .hidden { display:none !important; }
+    label { display:grid; gap:5px; font-weight:700; font-size:14px; }
+    select,button { min-height:46px; border-radius:8px; font:inherit; }
+    select { width:100%; padding:10px 12px; border:1px solid #b9c9bf; background:#fff; color:#203027; }
+    button { border:0; padding:10px 16px; background:var(--accent); color:#fff; font-weight:700; cursor:pointer; }
+    button.secondary { background:#e9f0eb; color:var(--green); }
+    button:disabled { opacity:.55; cursor:not-allowed; }
+    .toolbar { display:grid; grid-template-columns:minmax(220px,1fr) minmax(160px,240px) auto; gap:12px; align-items:end; margin:22px 0; }
+    .inquiry { border:1px solid var(--line); border-radius:11px; padding:16px; margin:12px 0; }
+    .inquiry-head { display:flex; justify-content:space-between; gap:10px; align-items:flex-start; flex-wrap:wrap; }
+    .inquiry h3 { margin:0 0 5px; font-size:18px; }
+    .status { display:inline-block; border-radius:30px; background:#edf3ef; padding:4px 10px; font-size:12px; font-weight:700; text-transform:capitalize; }
+    .message { white-space:pre-wrap; overflow-wrap:anywhere; background:#f7faf8; border-radius:8px; padding:12px; margin:12px 0; }
+    .meta { color:var(--muted); font-size:13px; }
+    .actions { display:flex; align-items:center; gap:9px; flex-wrap:wrap; margin-top:12px; }
+    .actions select { width:auto; min-width:150px; }
+    .phone { color:var(--accent); font-weight:700; overflow-wrap:anywhere; }
+    .pagination { display:flex; justify-content:space-between; align-items:center; gap:12px; margin-top:18px; }
+    footer { text-align:center; color:var(--muted); font-size:13px; padding:0 15px 25px; }
+    @media (max-width:650px) {
+      .toolbar { grid-template-columns:1fr; }
+      .toolbar button { width:100%; }
+      .pagination { align-items:stretch; flex-direction:column; }
+      .pagination button { width:100%; }
+    }
+  </style>
+</head>
+<body>
+  <header>
+    <a href="index.html">Rise Market Africa</a>
+    <a href="provider.html">Provider account</a>
+  </header>
+  <main>
+    <section class="panel">
+      <h1>Customer inquiries</h1>
+      <p class="muted">Review customer messages sent about your published listings and keep track of your response progress.</p>
+      <div id="notice" class="notice" role="status" aria-live="polite">Checking your provider access…</div>
+      <section id="inbox" class="hidden">
+        <div class="toolbar">
+          <label>Provider account<select id="accountSelect"></select></label>
+          <label>Inquiry status
+            <select id="statusSelect">
+              <option value="">All inquiries</option>
+              <option value="new">New</option>
+              <option value="viewed">Viewed</option>
+              <option value="contacted">Contacted</option>
+              <option value="closed">Closed</option>
+            </select>
+          </label>
+          <button id="refreshButton" type="button" class="secondary">Refresh inbox</button>
+        </div>
+        <div class="notice">An inquiry is not a confirmed booking. Contact the customer directly to discuss details. Customer name, phone number and message are scheduled for anonymization 12 months after an inquiry is closed.</div>
+        <div id="inquiryList" aria-live="polite"></div>
+        <div class="pagination">
+          <button id="previousButton" type="button" class="secondary" disabled>Previous page</button>
+          <span id="pageLabel" class="meta">Page 1</span>
+          <button id="nextButton" type="button" class="secondary" disabled>Next page</button>
+        </div>
+      </section>
+      <p><a href="provider.html">Return to provider account</a></p>
+    </section>
+  </main>
+  <footer>Rise Market Africa | Liberia</footer>
+  <script>
+    (function () {
+      "use strict";
+      const SUPABASE_URL = "https://luevqvktqrofduavokvh.supabase.co";
+      const SUPABASE_PUBLISHABLE_KEY = "sb_publishable_L5WFuJsIeoYtkeyFiODfHg_1fRB-St6";
+      const client = window.supabase.createClient(SUPABASE_URL, SUPABASE_PUBLISHABLE_KEY);
+      const $ = id => document.getElementById(id);
+      const PAGE_SIZE = 50;
+      const ALLOWED_ROLES = ["primary_provider_owner", "account_administrator", "booking_manager", "communications_assistant"];
+      let pageOffset = 0;
+      let accounts = [];
+
+      function showNotice(text, kind) {
+        const node = $("notice");
+        node.textContent = text;
+        node.className = "notice " + (kind || "");
+      }
+      function make(tag, className, value) {
+        const node = document.createElement(tag);
+        if (className) node.className = className;
+        if (value !== undefined) node.textContent = value;
+        return node;
+      }
+      function readableStatus(value) { return value.replaceAll("_", " "); }
+
+      async function initialize() {
+        const { data, error } = await client.auth.getUser();
+        if (error || !data.user) {
+          showNotice("Please sign in to your provider account before opening the inquiry inbox.", "error");
+          return;
+        }
+        if (!data.user.phone_confirmed_at) {
+          showNotice("Your provider account phone verification is incomplete. Return to provider access to finish verification.", "error");
+          return;
+        }
+        const { data: memberships, error: membershipError } = await client
+          .from("provider_account_memberships")
+          .select("provider_account_id,role,membership_status")
+          .eq("membership_status", "active")
+          .in("role", ALLOWED_ROLES);
+        if (membershipError) {
+          showNotice("Could not check your provider permissions: " + membershipError.message, "error");
+          return;
+        }
+        const ids = [...new Set((memberships || []).map(row => row.provider_account_id))];
+        if (!ids.length) {
+          showNotice("Your account does not have an active inbox role. Access is limited to the primary provider owner, account administrator, booking manager and communications assistant.", "error");
+          return;
+        }
+        const { data: rows, error: accountError } = await client
+          .from("provider_accounts")
+          .select("id,business_name,display_name")
+          .in("id", ids)
+          .order("created_at", { ascending:false });
+        if (accountError) {
+          showNotice("Could not load your provider accounts: " + accountError.message, "error");
+          return;
+        }
+        accounts = rows || [];
+        if (!accounts.length) {
+          showNotice("No provider account is available for your active inbox membership.", "error");
+          return;
+        }
+        const select = $("accountSelect");
+        accounts.forEach(account => {
+          const option = make("option", "", account.display_name || account.business_name);
+          option.value = account.id;
+          select.append(option);
+        });
+        $("inbox").classList.remove("hidden");
+        showNotice("Your provider inbox is ready.", "success");
+        await loadInquiries();
+      }
+
+      async function loadInquiries() {
+        const list = $("inquiryList");
+        list.replaceChildren(make("p", "muted", "Loading inquiries…"));
+        $("previousButton").disabled = pageOffset === 0;
+        $("nextButton").disabled = true;
+        const { data, error } = await client.rpc("get_provider_inquiries", {
+          p_provider_account_id: $("accountSelect").value,
+          p_status: $("statusSelect").value || null,
+          p_limit: PAGE_SIZE,
+          p_offset: pageOffset
+        });
+        if (error) {
+          list.replaceChildren(make("p", "notice error", "Could not load inquiries: " + error.message));
+          return;
+        }
+        list.replaceChildren();
+        const rows = data || [];
+        if (!rows.length) {
+          list.append(make("p", "muted", "No inquiries found for this account and status filter."));
+        }
+        rows.forEach(renderInquiry);
+        $("previousButton").disabled = pageOffset === 0;
+        $("nextButton").disabled = rows.length < PAGE_SIZE;
+        $("pageLabel").textContent = "Page " + (Math.floor(pageOffset / PAGE_SIZE) + 1);
+      }
+
+      function renderInquiry(item) {
+        const card = make("article", "inquiry");
+        const head = make("div", "inquiry-head");
+        const titleWrap = make("div");
+        titleWrap.append(make("h3", "", item.listing_title || "Listing no longer available"));
+        titleWrap.append(make("div", "meta", "Received " + new Date(item.created_at).toLocaleString()));
+        head.append(titleWrap, make("span", "status", readableStatus(item.status)));
+        card.append(head);
+        card.append(make("p", "", "Customer: " + (item.customer_name || "Details anonymized")));
+        if (item.customer_phone) {
+          const phone = make("a", "phone", item.customer_phone);
+          phone.href = "tel:" + item.customer_phone.replace(/[^+0-9]/g, "");
+          card.append(phone);
+        } else {
+          card.append(make("p", "meta", "Customer phone details have been anonymized."));
+        }
+        card.append(make("div", "message", item.message || "Message details have been anonymized."));
+        if (item.anonymized_at) {
+          card.append(make("p", "meta", "Personal details anonymized on " + new Date(item.anonymized_at).toLocaleDateString()));
+        } else {
+          const actions = make("div", "actions");
+          const label = make("label", "");
+          label.append(make("span", "meta", "Update status"));
+          const select = document.createElement("select");
+          ["new", "viewed", "contacted", "closed"].forEach(status => {
+            const option = make("option", "", readableStatus(status));
+            option.value = status;
+            option.selected = status === item.status;
+            select.append(option);
+          });
+          label.append(select);
+          const save = make("button", "", "Save status");
+          save.type = "button";
+          save.addEventListener("click", async () => {
+            save.disabled = true;
+            const { error } = await client.rpc("update_customer_inquiry_status", {
+              p_inquiry_id: item.inquiry_id,
+              p_status: select.value
+            });
+            if (error) {
+              save.disabled = false;
+              showNotice("Status was not updated: " + error.message, "error");
+              return;
+            }
+            showNotice("Inquiry status updated.", "success");
+            await loadInquiries();
+          });
+          actions.append(label, save);
+          card.append(actions);
+        }
+        $("inquiryList").append(card);
+      }
+
+      $("accountSelect").addEventListener("change", () => { pageOffset = 0; loadInquiries(); });
+      $("statusSelect").addEventListener("change", () => { pageOffset = 0; loadInquiries(); });
+      $("refreshButton").addEventListener("click", loadInquiries);
+      $("previousButton").addEventListener("click", () => { pageOffset = Math.max(0, pageOffset - PAGE_SIZE); loadInquiries(); });
+      $("nextButton").addEventListener("click", () => { pageOffset += PAGE_SIZE; loadInquiries(); });
+      client.auth.onAuthStateChange((event) => {
+        if (event === "SIGNED_OUT") {
+          $("inbox").classList.add("hidden");
+          showNotice("You have signed out. Sign in again to view customer inquiries.", "error");
+        }
+      });
+      initialize();
+    })();
+  </script>
+</body>
+</html>
