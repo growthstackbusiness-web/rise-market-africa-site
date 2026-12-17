@@ -1,0 +1,342 @@
+<!doctype html>
+<html lang="en">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <meta name="description" content="Rise Market Africa provider account access">
+  <title>Provider Access | Rise Market Africa</title>
+  <script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2.120.1"></script>
+  <style>
+    :root { color-scheme: light; --green:#123c2b; --accent:#176b45; --line:#dce7df; --muted:#64736a; }
+    * { box-sizing:border-box; }
+    body { margin:0; background:#f4f7f5; color:#203027; font:16px/1.5 Arial,sans-serif; }
+    header { background:var(--green); color:#fff; padding:18px max(5%,calc((100% - 980px)/2)); }
+    header a { color:#fff; text-decoration:none; font-weight:700; }
+    main { width:min(94%,720px); margin:32px auto 60px; }
+    .panel { background:#fff; border:1px solid var(--line); border-radius:14px; padding:clamp(18px,4vw,30px); box-shadow:0 8px 28px #163b2810; }
+    h1,h2 { color:var(--green); line-height:1.2; }
+    h1 { margin:0 0 8px; font-size:clamp(26px,5vw,34px); }
+    h2 { margin:0 0 12px; font-size:22px; }
+    p { margin:8px 0 16px; }
+    .muted { color:var(--muted); }
+    .notice { border-radius:9px; padding:12px 14px; margin:16px 0; background:#fff5dc; color:#654b13; font-size:14px; }
+    .success { background:#eaf5ed; color:#1d5b35; }
+    .error { background:#fff0ef; color:#8a2922; }
+    .tabs { display:flex; gap:8px; margin:22px 0 18px; flex-wrap:wrap; }
+    button { border:0; border-radius:8px; background:var(--accent); color:white; padding:12px 17px; font-weight:700; cursor:pointer; }
+    button.secondary { background:#e9f0eb; color:var(--green); }
+    button:disabled { opacity:.5; cursor:not-allowed; }
+    .tab[aria-selected="true"] { background:var(--green); color:white; }
+    form { display:grid; gap:13px; }
+    label { display:grid; gap:5px; font-weight:700; font-size:14px; }
+    input { width:100%; border:1px solid #b9c9bf; border-radius:8px; padding:12px; font:inherit; background:white; color:#203027; }
+    input:focus { outline:3px solid #b9ddc5; border-color:var(--accent); }
+    .hidden { display:none !important; }
+    .row { display:flex; gap:10px; flex-wrap:wrap; align-items:center; }
+    .row button { flex:1; }
+    .account { border:1px solid var(--line); border-radius:10px; padding:14px; margin:10px 0; }
+    .status { display:inline-block; border-radius:30px; background:#edf3ef; padding:3px 10px; font-size:12px; font-weight:700; text-transform:capitalize; }
+    footer { text-align:center; color:var(--muted); font-size:13px; padding:0 15px 28px; }
+  </style>
+</head>
+<body>
+  <header><a href="index.html">Rise Market Africa</a></header>
+  <main>
+    <section class="panel">
+      <h1>Provider account access</h1>
+      <p class="muted">Create and manage your provider account on Rise Market Africa.</p>
+      <div id="registrationGate" class="notice">Provider registration is not yet open. We are completing the required account-security settings before accepting new providers.</div>
+      <div id="message" class="notice hidden" role="status" aria-live="polite"></div>
+
+      <div id="authArea">
+        <div class="tabs" role="tablist" aria-label="Account access">
+          <button id="loginTab" class="tab" type="button" aria-selected="true">Sign in</button>
+          <button id="signupTab" class="tab secondary" type="button" aria-selected="false" disabled>Create account (not open)</button>
+        </div>
+
+        <form id="loginForm">
+          <label>Email address<input id="loginEmail" type="email" autocomplete="email" required></label>
+          <label>Password<input id="loginPassword" type="password" autocomplete="current-password" required></label>
+          <div class="row"><button type="submit">Sign in</button><button id="resetPassword" class="secondary" type="button">Reset password</button></div>
+        </form>
+
+        <form id="signupForm" class="hidden">
+          <label>Full name<input id="fullName" autocomplete="name" required maxlength="120"></label>
+          <label>Email address<input id="signupEmail" type="email" autocomplete="email" required></label>
+          <label>Password<input id="signupPassword" type="password" autocomplete="new-password" minlength="12" required></label>
+          <label>Business or provider name<input id="businessName" required minlength="2" maxlength="120"></label>
+          <label>Public display name (optional)<input id="displayName" maxlength="120"></label>
+          <label>Phone number in international format<input id="signupPhone" type="tel" placeholder="+231..." autocomplete="tel" required></label>
+          <button id="signupButton" type="submit" disabled>Registration temporarily closed</button>
+        </form>
+      </div>
+
+      <section id="phoneArea" class="hidden">
+        <h2>Verify your phone number</h2>
+        <p class="muted">Your email/password account is separate from phone verification. We will send a one-time code to the number you provide.</p>
+        <form id="phoneForm">
+          <label>Phone number in international format<input id="phoneNumber" type="tel" placeholder="+231..." autocomplete="tel" required></label>
+          <button type="submit">Send verification code</button>
+        </form>
+        <form id="otpForm" class="hidden">
+          <label>Six-digit verification code<input id="otpCode" inputmode="numeric" autocomplete="one-time-code" pattern="[0-9]{6}" maxlength="6" required></label>
+          <button type="submit">Verify phone</button>
+        </form>
+      </section>
+
+      <section id="accountArea" class="hidden">
+        <h2>Your provider accounts</h2>
+        <p class="muted">A verified phone number is required before creating a provider account.</p>
+        <form id="accountForm">
+          <label>Business or provider name<input id="accountBusinessName" required minlength="2" maxlength="120"></label>
+          <label>Public display name (optional)<input id="accountDisplayName" maxlength="120"></label>
+          <button type="submit">Create provider account</button>
+        </form>
+        <div id="accountsList"></div>
+        <div class="row"><button id="signOut" class="secondary" type="button">Sign out</button></div>
+      </section>
+    </section>
+  </main>
+  <footer>RMA TEST-connected preview. Do not submit identity documents or payment details here.</footer>
+
+  <script>
+    (function () {
+      "use strict";
+
+      // Publishable key only. Never place a service-role or secret key in browser code.
+      const SUPABASE_URL = "https://luevqvktqrofduavokvh.supabase.co";
+      const SUPABASE_PUBLISHABLE_KEY = "sb_publishable_L5WFuJsIeoYtkeyFiODfHg_1fRB-St6";
+      const REGISTRATION_ENABLED = false; // Keep false until Auth security and delivery settings are verified.
+      const client = window.supabase.createClient(SUPABASE_URL, SUPABASE_PUBLISHABLE_KEY);
+
+      const $ = (id) => document.getElementById(id);
+      const message = $("message");
+      let currentPhone = "";
+
+      function showMessage(text, kind) {
+        message.textContent = text;
+        message.className = "notice " + (kind || "");
+      }
+      function clearMessage() {
+        message.textContent = "";
+        message.className = "notice hidden";
+      }
+      function showSection(name) {
+        $("authArea").classList.toggle("hidden", name !== "auth");
+        $("phoneArea").classList.toggle("hidden", name !== "phone");
+        $("accountArea").classList.toggle("hidden", name !== "account");
+      }
+      function normalizePhone(value) {
+        return value.replace(/[\\s().-]/g, "");
+      }
+      function requestId() {
+        let id = sessionStorage.getItem("rma_provider_account_request_id");
+        if (!id) {
+          id = crypto.randomUUID();
+          sessionStorage.setItem("rma_provider_account_request_id", id);
+        }
+        return id;
+      }
+
+      $("signupTab").disabled = !REGISTRATION_ENABLED;
+      $("signupButton").disabled = !REGISTRATION_ENABLED;
+      $("signupButton").textContent = REGISTRATION_ENABLED ? "Create account" : "Registration temporarily closed";
+      $("registrationGate").classList.toggle("hidden", REGISTRATION_ENABLED);
+
+      $("loginTab").addEventListener("click", function () {
+        $("loginForm").classList.remove("hidden");
+        $("signupForm").classList.add("hidden");
+        $("loginTab").setAttribute("aria-selected", "true");
+        $("signupTab").setAttribute("aria-selected", "false");
+        clearMessage();
+      });
+      $("signupTab").addEventListener("click", function () {
+        if (!REGISTRATION_ENABLED) return;
+        $("loginForm").classList.add("hidden");
+        $("signupForm").classList.remove("hidden");
+        $("loginTab").setAttribute("aria-selected", "false");
+        $("signupTab").setAttribute("aria-selected", "true");
+        clearMessage();
+      });
+
+      $("loginForm").addEventListener("submit", async function (event) {
+        event.preventDefault();
+        clearMessage();
+        const { error } = await client.auth.signInWithPassword({
+          email: $("loginEmail").value.trim(),
+          password: $("loginPassword").value
+        });
+        if (error) return showMessage(error.message, "error");
+        await refreshSession();
+      });
+
+      $("resetPassword").addEventListener("click", async function () {
+        const email = $("loginEmail").value.trim();
+        if (!email) return showMessage("Enter your email address first.", "error");
+        const { error } = await client.auth.resetPasswordForEmail(email, {
+          redirectTo: window.location.origin + window.location.pathname
+        });
+        if (error) return showMessage(error.message, "error");
+        showMessage("If this email is registered, a password-reset message will be sent.", "success");
+      });
+
+      $("signupForm").addEventListener("submit", async function (event) {
+        event.preventDefault();
+        if (!REGISTRATION_ENABLED) return showMessage("New provider registration is temporarily closed.", "error");
+        clearMessage();
+        const phone = normalizePhone($("signupPhone").value);
+        const { data, error } = await client.auth.signUp({
+          email: $("signupEmail").value.trim(),
+          password: $("signupPassword").value,
+          options: {
+            emailRedirectTo: window.location.origin + window.location.pathname,
+            data: { full_name: $("fullName").value.trim() }
+          }
+        });
+        if (error) return showMessage(error.message, "error");
+        currentPhone = phone;
+        if (!data.session) {
+          showMessage("Account request received. Check your email and confirm your address, then return here to sign in and verify your phone.", "success");
+          return;
+        }
+        await beginPhoneVerification(phone);
+      });
+
+      async function beginPhoneVerification(phone) {
+        currentPhone = normalizePhone(phone);
+        if (!/^\\+[1-9][0-9]{7,14}$/.test(currentPhone)) {
+          showSection("phone");
+          return showMessage("Enter a valid international phone number, including the country code (for Liberia, +231).", "error");
+        }
+        const { error } = await client.auth.updateUser({ phone: currentPhone });
+        if (error) {
+          showSection("phone");
+          return showMessage(error.message, "error");
+        }
+        $("phoneNumber").value = currentPhone;
+        $("otpForm").classList.remove("hidden");
+        showSection("phone");
+        showMessage("A verification code has been requested. Enter the six-digit code sent to your phone.", "success");
+      }
+
+      $("phoneForm").addEventListener("submit", async function (event) {
+        event.preventDefault();
+        clearMessage();
+        await beginPhoneVerification($("phoneNumber").value);
+      });
+
+      $("otpForm").addEventListener("submit", async function (event) {
+        event.preventDefault();
+        clearMessage();
+        const phone = normalizePhone($("phoneNumber").value);
+        const token = $("otpCode").value.trim();
+        const { error } = await client.auth.verifyOtp({
+          phone: phone,
+          token: token,
+          type: "phone_change"
+        });
+        if (error) return showMessage(error.message, "error");
+        currentPhone = phone;
+        showMessage("Phone number verified.", "success");
+        await refreshSession();
+      });
+
+      async function refreshSession() {
+        const { data, error } = await client.auth.getUser();
+        if (error || !data.user) {
+          showSection("auth");
+          return;
+        }
+        const user = data.user;
+        if (!user.phone_confirmed_at) {
+          showSection("phone");
+          $("phoneNumber").value = user.phone || currentPhone;
+          $("otpForm").classList.add("hidden");
+          showMessage("Sign-in successful. Verify your phone number to continue.", "");
+          return;
+        }
+        showSection("account");
+        await loadAccounts();
+      }
+
+      async function loadAccounts() {
+        const list = $("accountsList");
+        list.textContent = "Loading accounts...";
+        const { data: memberships, error: membershipError } = await client
+          .from("provider_account_memberships")
+          .select("provider_account_id,role,membership_status")
+          .eq("membership_status", "active");
+        if (membershipError) {
+          list.textContent = "Could not load provider accounts: " + membershipError.message;
+          return;
+        }
+        const ids = (memberships || []).map((item) => item.provider_account_id);
+        if (!ids.length) {
+          list.textContent = "No provider account has been created yet.";
+          return;
+        }
+        const { data: accounts, error } = await client
+          .from("provider_accounts")
+          .select("id,business_name,display_name,account_status,created_at")
+          .in("id", ids)
+          .order("created_at", { ascending: false });
+        if (error) {
+          list.textContent = "Could not load provider accounts: " + error.message;
+          return;
+        }
+        list.replaceChildren();
+        (accounts || []).forEach((account) => {
+          const card = document.createElement("div");
+          card.className = "account";
+          const name = document.createElement("strong");
+          name.textContent = account.display_name || account.business_name;
+          const details = document.createElement("p");
+          details.className = "muted";
+          details.textContent = account.business_name;
+          const status = document.createElement("span");
+          status.className = "status";
+          status.textContent = account.account_status.replaceAll("_", " ");
+          card.append(name, details, status);
+          list.append(card);
+        });
+      }
+
+      $("accountForm").addEventListener("submit", async function (event) {
+        event.preventDefault();
+        clearMessage();
+        const { data: userData, error: userError } = await client.auth.getUser();
+        if (userError || !userData.user || !userData.user.phone_confirmed_at) {
+          return showMessage("A signed-in account with a verified phone number is required.", "error");
+        }
+        const businessName = $("accountBusinessName").value.trim();
+        const displayName = $("accountDisplayName").value.trim() || businessName;
+        const { error } = await client.rpc("create_provider_account", {
+          p_business_name: businessName,
+          p_display_name: displayName,
+          p_request_id: requestId()
+        });
+        if (error) return showMessage(error.message, "error");
+        sessionStorage.removeItem("rma_provider_account_request_id");
+        $("accountForm").reset();
+        showMessage("Provider account created. Its current status is subject to RMA review; this does not publish a marketplace listing.", "success");
+        await loadAccounts();
+      });
+
+      $("signOut").addEventListener("click", async function () {
+        const { error } = await client.auth.signOut();
+        if (error) return showMessage(error.message, "error");
+        showSection("auth");
+        showMessage("You have signed out.", "success");
+      });
+
+      client.auth.onAuthStateChange(function (event) {
+        if (event === "SIGNED_IN" || event === "TOKEN_REFRESHED" || event === "USER_UPDATED") {
+          setTimeout(refreshSession, 0);
+        }
+      });
+
+      refreshSession();
+    })();
+  </script>
+</body>
+</html>
