@@ -95,9 +95,7 @@
     activeFactorId=data.id;
     $("mfaQr").src="data:image/svg+xml;charset=utf-8,"+encodeURIComponent(data.totp.qr_code);
     $("mfaSecret").textContent=data.totp.secret;
-    const {data:challenge,error:challengeError}=await client.auth.mfa.challenge({factorId:activeFactorId});
-    if(challengeError){message("Authenticator created, but verification could not start: "+challengeError.message,"error");show("setup");return false;}
-    activeChallengeId=challenge.id;
+    activeChallengeId=null;
     show("setup");
     message("Scan the QR code or enter the manual key, then verify a current code from your authenticator app.","");
     return false;
@@ -200,9 +198,12 @@
   });
   $("mfaSetupForm").addEventListener("submit",async e=>{
     e.preventDefault();clearMessage();
-    if(!activeFactorId||!activeChallengeId)return message("Authenticator setup expired. Sign in again and restart setup.","error");
+    if(!activeFactorId)return message("Authenticator setup expired. Sign in again and restart setup.","error");
+    const {data:challenge,error:challengeError}=await client.auth.mfa.challenge({factorId:activeFactorId});
+    if(challengeError)return message("Could not start authenticator verification: "+challengeError.message,"error");
+    activeChallengeId=challenge.id;
     const {error}=await client.auth.mfa.verify({factorId:activeFactorId,challengeId:activeChallengeId,code:$("mfaSetupCode").value.trim()});
-    if(error)return message(error.message,"error");
+    if(error){activeChallengeId=null;return message(error.message,"error");}
     $("mfaSetupCode").value="";$("mfaQr").removeAttribute("src");$("mfaSecret").textContent="";
     activeChallengeId=null;activeFactorId=null;
     message("Authenticator enrolled and verified. Continuing to the protected review console.","success");
